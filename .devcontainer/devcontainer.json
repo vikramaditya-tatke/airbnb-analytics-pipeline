@@ -1,0 +1,116 @@
+{
+	"name": "Airflow-ClickHouse",
+	"service": "airflow-clickhouse-devcontainer",
+	"workspaceFolder": "/workspaces/WorkProjects/${localWorkspaceFolderBasename}",
+	"dockerComposeFile": [
+		"../docker-compose.yml"
+	],
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"charliermarsh.ruff",
+				"ms-python.python",
+				"GitHub.copilot",
+				"GitHub.copilot-chat",
+				"ms-toolsai.datawrangler",
+				"mhutchie.git-graph",
+				"RooVeterinaryInc.roo-cline",
+				"ms-toolsai.jupyter",
+				"Catppuccin.catppuccin-vsc",
+				"atommaterial.a-file-icon-vscode",
+				"ms-azuretools.vscode-containers",
+				"chrisdias.promptboost",
+				"DBCode.dbcode"
+			],
+			"settings": {
+				"[python]": {
+					"editor.formatOnSave": true,
+					"editor.codeActionsOnSave": {
+						"source.fixAll": "explicit",
+						"source.organizeImports": "explicit"
+					},
+					"editor.defaultFormatter": "charliermarsh.ruff"
+				},
+				"dbcode.connections": [
+					{
+						"connectionId": "v4H63oNYmZtLaVyqzUudm",
+						"name": "ClickHouse Local",
+						"driver": "clickhouse",
+						"color": "#FFC54F",
+						"host": "localhost",
+						"port": 8123,
+						"ssl": false,
+						"username": "clickhouse",
+						"password": "",
+						"savePassword": "secretStorage",
+						"readOnly": false,
+						"connectionType": "host"
+					}
+				],
+				"dbcode.ai.mcp.autoStart": true,
+				"editor.codeActionsOnSave": {
+					"source.fixAll": "explicit",
+					"source.organizeImports": "explicit"
+				},
+				"editor.defaultFormatter": "charliermarsh.ruff",
+				"editor.formatOnSave": true,
+				"editor.formatOnType": true,
+				"editor.fontLigatures": true,
+				"editor.fontFamily": "JetBrainsMono Nerd Font Mono",
+				"editor.fontSize": 13,
+				"git.blame.editorDecoration.enabled": true,
+				"notebook.defaultFormatter": "charliermarsh.ruff",
+				"python.analysis.typeCheckingMode": "standard",
+				"ruff.configurationPreference": "editorFirst",
+				"ruff.enable": true,
+				"ruff.fixAll": true,
+				"ruff.lint.enable": true,
+				"ruff.organizeImports": true,
+				"ruff.showSyntaxErrors": true,
+				"ruff.lineLength": 88,
+				"ruff.nativeServer": "on",
+				"ruff.select": [
+					"AIR30",
+					"AIR31",
+					"AIR302",
+					"AIR303"
+				],
+				"ruff.lintOnSave": true,
+				"workbench.productIconTheme": "a-file-icon-vscode-product-icon-theme",
+				"terminal.integrated.fontLigatures.enabled": true,
+				"workbench.colorTheme": "Catppuccin Mocha",
+				"workbench.preferredDarkColorTheme": "Catppuccin Mocha"
+			}
+		}
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/common-utils:2": {
+			"installZsh": true,
+			"installOhMyZsh": true,
+			"installOhMyZshConfig": true,
+			"configureZshAsDefaultShell": true
+		},
+		"ghcr.io/devcontainers-extra/features/zsh-plugins:0": {
+			"plugins": "zsh-autosuggestions zsh-syntax-highlighting",
+			"omzPlugins": "https://github.com/zsh-users/zsh-autosuggestions.git https://github.com/zsh-users/zsh-syntax-highlighting.git"
+		},
+		"ghcr.io/gvatsal60/dev-container-features/pre-commit:1": {},
+		"ghcr.io/devcontainers/features/node:1": {},
+		"ghcr.io/devcontainers/features/git:1": {},
+		"ghcr.io/devcontainers/features/aws-cli:1": {},
+		"ghcr.io/devcontainers/features/github-cli:1": {},
+		"ghcr.io/mikaello/devcontainer-features/modern-shell-utils:2": {},
+		"ghcr.io/devcontainers-extra/features/neovim-apt-get:1": {},
+		"ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+		"ghcr.io/devcontainers-extra/features/fzf:1": {},
+		"ghcr.io/devcontainers-extra/features/ruff:1": {},
+		"./features/clickhouse-client": {}
+	},
+	"postCreateCommand": {
+		"alias-ll": "echo \"alias ll='eza -alhF --group-directories-first'\" >> ~/.zshrc",
+		"alias-f": "echo \"alias f='nvim \\$(fzf --style full --walker-skip .cargo,.nvm,.m2,.local,.duckdb,.cache,.config,.pycharm_helpers,.java,.oh-my-zsh,.fzf,.git,.vscode,.idea,.venv,.pycharm,node_modules,target --preview \"batcat --style=numbers --color=always --line-range :500 {}\")'\" >> ~/.zshrc",
+		"pip-install": "pip install --upgrade pip && pip install -r requirements.txt",
+		"pre-commit-update": "pre-commit autoupdate",
+		"pre-commit-install": "pre-commit install && pre-commit install --install-hooks"
+	}
+}

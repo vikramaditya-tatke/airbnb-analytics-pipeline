@@ -1,0 +1,6 @@
+{
+    "id": "clickhouse-client",
+    "version": "latest",
+    "name": "ClickHouse Client",
+    "description": "Installs the ClickHouse client."
+}

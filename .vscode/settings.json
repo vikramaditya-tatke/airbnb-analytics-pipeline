@@ -1,0 +1,14 @@
+{
+    "python.languageServer": "None",
+    "python.analysis.diagnosticsSource": "Pyright",
+    "python.terminal.activateEnvInCurrentTerminal": true,
+    "ruff.enable": true,
+    "ruff.select": [
+        "AIR30",
+        "AIR31",
+        "AIR302",
+        "AIR303"
+    ],
+    "ruff.fixAll": true,
+    "ruff.lintOnSave": true
+}
