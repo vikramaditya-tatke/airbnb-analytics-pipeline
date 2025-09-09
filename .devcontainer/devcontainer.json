@@ -1,9 +1,9 @@
 {
-	"name": "Airflow-ClickHouse",
-	"service": "airflow-clickhouse-devcontainer",
+	"name": "f1-devcontainer",
+	"service": "f1-devcontainer",
 	"workspaceFolder": "/workspaces/WorkProjects/${localWorkspaceFolderBasename}",
 	"dockerComposeFile": [
-		"../docker-compose.yml"
+		"docker-compose.yml"
 	],
 	"customizations": {
 		"vscode": {

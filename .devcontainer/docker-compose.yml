@@ -1,5 +1,5 @@
 services:
-  devcontainer:
+  f1-devcontainer:
     image: "mcr.microsoft.com/devcontainers/base:noble"
     volumes:
       - ../..:/workspaces:cached
