@@ -1,15 +1,16 @@
-from pyspark.sql import SparkSession
-import polars as pl
-import pandas as pd
-from memory_profiler import profile
 from time import perf_counter
 
-path = "somefile.csv"
+import pandas as pd
+import polars as pl
+from pyspark.sql import SparkSession
+
+path = "data/somefile.csv"
 
 
-@profile
 def read_csv_spark():
     spark = SparkSession.builder.appName("GroupByExample").getOrCreate()
+    spark.sparkContext.setLogLevel("ERROR")
+    start = perf_counter()
     df = spark.read.csv(
         path,
         header=True,
@@ -24,9 +25,10 @@ def read_csv_spark():
     )
     # Trigger execution only when needed
     grouped_df.show(20)
+    stop = perf_counter()
+    print(f"Reading a CSV using Spark took: {(stop - start)}")
 
 
-@profile
 def read_csv_polars():
     df = pl.scan_csv(path)
     df = (
@@ -37,7 +39,6 @@ def read_csv_polars():
     print(df.head(20).collect())
 
 
-@profile
 def read_csv_pandas():
     df = pd.read_csv(path)
     df_grouped = (
@@ -57,7 +58,4 @@ if __name__ == "__main__":
     stop = perf_counter()
     print(f"Reading a CSV using Polars took: {(stop - start)}")
 
-    start = perf_counter()
     read_csv_spark()
-    stop = perf_counter()
-    print(f"Reading a CSV using Spark took: {(stop - start)}")

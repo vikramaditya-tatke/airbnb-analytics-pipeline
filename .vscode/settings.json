@@ -1,14 +1,43 @@
 {
-    "python.languageServer": "None",
-    "python.analysis.diagnosticsSource": "Pyright",
-    "python.terminal.activateEnvInCurrentTerminal": true,
+    "[python]": {
+        "editor.formatOnSave": true,
+        "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+        },
+        "editor.defaultFormatter": "charliermarsh.ruff"
+    },
+    "editor.codeActionsOnSave": {
+        "source.fixAll": "explicit",
+        "source.organizeImports": "explicit"
+    },
+    "terminal.integrated.fontFamily": "monospace",
+    "editor.codeLensFontFamily": "Fira Code Retina",
+    "editor.inlayHints.fontFamily": "Fira Code Retina",
+    "chat.fontFamily": "Fira Code Retina",
+    "chat.editor.fontFamily": "Fira Code Retina",
+    "notebook.output.fontFamily": "Fira Code Retina",
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.formatOnType": true,
+    "editor.fontLigatures": true,
+    "editor.fontFamily": "JetBrainsMono Nerd Font Mono",
+    "editor.fontSize": 13,
+    "git.blame.editorDecoration.enabled": true,
+    "notebook.defaultFormatter": "charliermarsh.ruff",
+    "python.analysis.typeCheckingMode": "standard",
+    "ruff.configurationPreference": "editorFirst",
     "ruff.enable": true,
-    "ruff.select": [
-        "AIR30",
-        "AIR31",
-        "AIR302",
-        "AIR303"
-    ],
     "ruff.fixAll": true,
-    "ruff.lintOnSave": true
+    "ruff.lint.enable": true,
+    "ruff.organizeImports": true,
+    "ruff.showSyntaxErrors": true,
+    "ruff.lineLength": 88,
+    "ruff.nativeServer": "on",
+    "ruff.select": [],
+    "ruff.lintOnSave": true,
+    "workbench.productIconTheme": "a-file-icon-vscode-product-icon-theme",
+    "terminal.integrated.fontLigatures.enabled": true,
+    "workbench.colorTheme": "Catppuccin Mocha",
+    "workbench.preferredDarkColorTheme": "Catppuccin Mocha"
 }

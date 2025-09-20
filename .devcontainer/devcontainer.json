@@ -1,7 +1,7 @@
 {
-	"name": "f1-devcontainer",
-	"service": "f1-devcontainer",
-	"workspaceFolder": "/workspaces/WorkProjects/${localWorkspaceFolderBasename}",
+	"name": "spark-devcontainer",
+	"service": "devcontainer",
+	"workspaceFolder": "/workspaces/PersonalProjects/${localWorkspaceFolderBasename}",
 	"dockerComposeFile": [
 		"docker-compose.yml"
 	],
@@ -19,8 +19,15 @@
 				"Catppuccin.catppuccin-vsc",
 				"atommaterial.a-file-icon-vscode",
 				"ms-azuretools.vscode-containers",
-				"chrisdias.promptboost",
-				"DBCode.dbcode"
+				"Anthropic.claude-code",
+				"google.gemini-cli-vscode-ide-companion",
+				"Google.geminicodeassist",
+				"kilocode.kilo-code",
+				"Evidence.evidence-vscode",
+				"GrapeCity.gc-excelviewer",
+				"marimo-team.vscode-marimo",
+				"shd101wyy.markdown-preview-enhanced",
+				"mutantdino.resourcemonitor"
 			],
 			"settings": {
 				"[python]": {
@@ -31,27 +38,16 @@
 					},
 					"editor.defaultFormatter": "charliermarsh.ruff"
 				},
-				"dbcode.connections": [
-					{
-						"connectionId": "v4H63oNYmZtLaVyqzUudm",
-						"name": "ClickHouse Local",
-						"driver": "clickhouse",
-						"color": "#FFC54F",
-						"host": "localhost",
-						"port": 8123,
-						"ssl": false,
-						"username": "clickhouse",
-						"password": "",
-						"savePassword": "secretStorage",
-						"readOnly": false,
-						"connectionType": "host"
-					}
-				],
-				"dbcode.ai.mcp.autoStart": true,
 				"editor.codeActionsOnSave": {
 					"source.fixAll": "explicit",
 					"source.organizeImports": "explicit"
 				},
+				"terminal.integrated.fontFamily": "Fira Code Retina",
+				"editor.codeLensFontFamily": "Fira Code Retina",
+				"editor.inlayHints.fontFamily": "Fira Code Retina",
+				"chat.fontFamily": "Fira Code Retina",
+				"chat.editor.fontFamily": "Fira Code Retina",
+				"notebook.output.fontFamily": "Fira Code Retina",
 				"editor.defaultFormatter": "charliermarsh.ruff",
 				"editor.formatOnSave": true,
 				"editor.formatOnType": true,
@@ -69,12 +65,7 @@
 				"ruff.showSyntaxErrors": true,
 				"ruff.lineLength": 88,
 				"ruff.nativeServer": "on",
-				"ruff.select": [
-					"AIR30",
-					"AIR31",
-					"AIR302",
-					"AIR303"
-				],
+				"ruff.select": [],
 				"ruff.lintOnSave": true,
 				"workbench.productIconTheme": "a-file-icon-vscode-product-icon-theme",
 				"terminal.integrated.fontLigatures.enabled": true,
@@ -99,18 +90,34 @@
 		"ghcr.io/devcontainers/features/git:1": {},
 		"ghcr.io/devcontainers/features/aws-cli:1": {},
 		"ghcr.io/devcontainers/features/github-cli:1": {},
+		"ghcr.io/devcontainers/features/java:1": {
+			"version": "17",
+			"installGradle": false,
+			"installMaven": false
+		},
 		"ghcr.io/mikaello/devcontainer-features/modern-shell-utils:2": {},
 		"ghcr.io/devcontainers-extra/features/neovim-apt-get:1": {},
 		"ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
 		"ghcr.io/devcontainers-extra/features/fzf:1": {},
-		"ghcr.io/devcontainers-extra/features/ruff:1": {},
 		"./features/clickhouse-client": {}
 	},
 	"postCreateCommand": {
+		"fix-ownership": "sudo chown -R $(id -u):$(id -g) data jars scripts work",
 		"alias-ll": "echo \"alias ll='eza -alhF --group-directories-first'\" >> ~/.zshrc",
 		"alias-f": "echo \"alias f='nvim \\$(fzf --style full --walker-skip .cargo,.nvm,.m2,.local,.duckdb,.cache,.config,.pycharm_helpers,.java,.oh-my-zsh,.fzf,.git,.vscode,.idea,.venv,.pycharm,node_modules,target --preview \"batcat --style=numbers --color=always --line-range :500 {}\")'\" >> ~/.zshrc",
-		"pip-install": "pip install --upgrade pip && pip install -r requirements.txt",
-		"pre-commit-update": "pre-commit autoupdate",
-		"pre-commit-install": "pre-commit install && pre-commit install --install-hooks"
-	}
+		"install-uv": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+		"uv-python-install": "uv python install 3.12 || { echo 'Failed to install Python 3.12' >&2; exit 1; }",
+		"uv-install-deps": "uv pip install -e . || { echo 'Failed to install dependencies' >&2; exit 1; }",
+		"set-uv-python-path": "echo 'export PATH=\"$(uv python find 3.12)/bin:$PATH\"' >> ~/.zshrc",
+		"set-pyspark-python": "echo 'export PYSPARK_PYTHON=\"$(uv python find 3.12)/bin/python\"' >> ~/.zshrc",
+		"download-jars": "/workspaces/PersonalProjects/f1-etl-and-analysis/.devcontainer/scripts/download-jars.sh",
+		"pre-commit-update": "pre-commit autoupdate || echo 'Pre-commit update failed, continuing...'",
+		"pre-commit-install": "pre-commit install && pre-commit install --install-hooks || echo 'Pre-commit install failed, continuing...'",
+		"install-gemini-cli": "npm install -g @google/gemini-cli@latest",
+		"install-claude-code": "npm install -g @anthropic-ai/claude-code"
+	},
+	"mounts": [
+		"source=~/.claude,target=/root/.claude,type=bind,consistency=cached",
+		"source=~/.gemini,target=/root/.gemini,type=bind,consistency=cached"
+	]
 }

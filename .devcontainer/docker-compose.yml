@@ -1,7 +1,0 @@
-services:
-  f1-devcontainer:
-    image: "mcr.microsoft.com/devcontainers/base:noble"
-    volumes:
-      - ../..:/workspaces:cached
-    network_mode: host
-    command: sleep infinity
