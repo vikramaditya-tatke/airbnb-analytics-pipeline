@@ -14,6 +14,32 @@ This Docker Compose setup creates a PySpark 4.0 cluster using Bitnami images wit
 1. Docker and Docker Compose installed
 2. AWS CLI configured with SSO: `aws configure sso`
 3. Valid AWS SSO session: `aws sso login --profile your-profile`
+4. Git LFS installed for large file handling
+
+## Git LFS Setup
+
+- **Install Git LFS:**
+  ```bash
+  # Ubuntu/Debian
+  sudo apt-get install git-lfs
+
+  # macOS
+  brew install git-lfs
+
+  # Or download from: https://git-lfs.com/
+  ```
+
+- **Initialize Git LFS:**
+  ```bash
+  git lfs install
+  ```
+
+- **Track JAR files:**
+  ```bash
+  git lfs track "*.jar"
+  git add .gitattributes
+  git commit -m "feat: add LFS tracking for JAR files"
+  ```
 
 ## Quick Start
 

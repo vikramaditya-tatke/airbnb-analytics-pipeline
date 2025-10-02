@@ -1,10 +1,51 @@
 services:
   devcontainer:
-    image: "mcr.microsoft.com/devcontainers/base:noble"
+    build:
+      context: . # The directory containing your Dockerfile
+      dockerfile: Dockerfile # The name of your Dockerfile
+    # image: mcr.microsoft.com/vscode/devcontainers/python:3.13 # Microsoft devcontainer image
+    container_name: airflow-clickhouse-devcontainer # Devcontainer container name
+    hostname: airflow-clickhouse-devcontainer # Explicitly setting hostname
     volumes:
-      - ../..:/workspaces:cached
-    network_mode: host
-    command: sleep infinity
+      - .:/workspaces/PersonalProjects/f1-etl-and-analysis:cached # Workspace volume mount
+    command: sleep infinity # Keep the container running
+    networks:
+      - spark-network
+    group_add: [1001]
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    container_name: clickhouse
+    hostname: clickhouse # Explicitly setting hostname
+    environment:
+      - LANG=en_US.UTF-8
+      - TZ=UTC
+      - CLICKHOUSE_USER=clickhouse # Set the default user
+      - CLICKHOUSE_PASSWORD=clickhouse # Set the password for the default user
+      - CLICKHOUSE_CONFIG=/etc/clickhouse-server/config.xml
+    volumes:
+      - ${HOME}/clickhouse/etc/clickhouse-server/config.d:/etc/clickhouse-server/config.d
+      - ${HOME}/clickhouse/etc/clickhouse-server/users.d:/etc/clickhouse-server/users.d
+      # Mount the data directory for persistence from your host.
+      - ${HOME}/clickhouse/ch_data:/var/lib/clickhouse
+      # Mount the log directory from your host.
+      - ${HOME}/clickhouse/ch_logs:/var/log/clickhouse-server
+      # Removed the redundant anonymous volume mount for /var/lib/clickhouse that was in the original command
+    ports:
+      # Map container ports to host ports for access from Windows
+      - 8123:8123 # HTTP interface
+      - 9000:9000 # TCP native protocol
+      - 9009:9009 # Inter-server (cluster) communication - Less likely needed from host but good to map if required
+    # Set the restart policy
+    restart: "no" # Using quotes for 'no' is good practice in YAML
+    # Optional: Include original labels from the docker run command
+    labels:
+      com.clickhouse.build.version: latest
+      desktop.docker.io/wsl-distro: Ubuntu
+      org.opencontainers.image.ref.name: ubuntu
+      org.opencontainers.image.version: "22.04"
+    networks:
+      - spark-network
 
   spark-master:
     image: bitnami/spark:latest
@@ -18,12 +59,12 @@ services:
       - SPARK_SSL_ENABLED=no
       - SPARK_USER=spark
     ports:
-      - "8080:8080"  # Spark Master Web UI
+      - "8083:8080"  # Spark Master Web UI (host:container)
       - "7077:7077"  # Spark Master port
       - "4040:4040"  # Spark App UI (optional)
     volumes:
       - ${HOME}/.aws:/home/spark/.aws:ro
-      - ./work:/opt/bitnami/spark/work
+      - ./scripts:/opt/bitnami/spark/scripts
       - ./data:/opt/bitnami/spark/data
       - ./jars:/opt/bitnami/spark/ivy:rw
     networks:
@@ -48,7 +89,7 @@ services:
       - "8081:8081"  # Spark Worker 1 Web UI
     volumes:
       - ${HOME}/.aws:/home/spark/.aws:ro
-      - ./work:/opt/bitnami/spark/work
+      - ./scripts:/opt/bitnami/spark/scripts
       - ./data:/opt/bitnami/spark/data
       - ./jars:/opt/bitnami/spark/ivy:rw
     depends_on:
@@ -75,7 +116,7 @@ services:
       - "8082:8082"  # Spark Worker 2 Web UI
     volumes:
       - ${HOME}/.aws:/home/spark/.aws:ro
-      - ./work:/opt/bitnami/spark/work
+      - ./scripts:/opt/bitnami/spark/scripts
       - ./data:/opt/bitnami/spark/data
       - ./jars:/opt/bitnami/spark/ivy:rw
     depends_on:
