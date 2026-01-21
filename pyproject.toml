@@ -1,16 +1,20 @@
 [project]
-name = "spark-etl"
+name = "airbnb-analytics-pipeline"
 version = "0.1.0"
-description = "Add your description here"
+description = "Bronze-silver-gold data pipeline for Inside Airbnb data"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "apache-airflow>=3.1.3",
     "boto3>=1.38.46",
     "duckdb==1.3.2",
+    "google>=3.0.0",
     "ipykernel>=6.29.5",
     "jupyter>=1.1.1",
     "memory-profiler>=0.61.0",
+    "openai>=2.14.0",
     "pandas>=2.3.0",
+    "pendulum>=3.1.0",
     "polars>=1.34.0",
     "pre-commit>=4.3.0",
     "pyspark==4.0.1",
