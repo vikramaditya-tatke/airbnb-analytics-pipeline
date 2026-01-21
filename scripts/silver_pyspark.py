@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""
-Silver layer data processing using PySpark for cleaning, feature engineering, and sentiment analysis.
-Adapted to work with DuckDB-based bronze layer ingestion.
+"""Silver layer processing for Airbnb data pipeline.
+
+Cleans, transforms, and enriches bronze layer data using distributed PySpark
+processing. Performs data cleaning, feature engineering, and sentiment analysis
+before writing to silver layer in S3.
 """
 
 import json
@@ -30,13 +32,11 @@ from pyspark.sql.types import (
     IntegerType,
 )
 
-# Configuration constants
 REGION = "eu-west-2"
 BUCKET_NAME = "airbnb-analytics-bucket-v2"
 BRONZE_PREFIX = "bronze/duckdb"
 SILVER_PREFIX = "silver"
 
-# Configure structured logging
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -59,14 +59,17 @@ logger = structlog.get_logger(__name__)
 
 
 def get_spark_session() -> SparkSession:
-    """Create optimized Spark session for S3 operations with Spark 4.0."""
+    """Create Spark 4.0 session optimized for S3 operations.
 
-    # Get absolute path to JAR files
+    Configures Spark with S3A filesystem, Hadoop AWS libraries, and
+    performance optimizations for distributed processing.
+
+    Returns:
+        SparkSession: Configured Spark session.
+    """
     project_root = Path(__file__).parent.parent.absolute()
     jar_dir = project_root / "jars"
 
-    # Build absolute JAR paths for Spark 4.0 (Scala 2.13)
-    # Only include JARs needed for S3 access
     jar_paths = ",".join(
         [
             str(jar_dir / "hadoop-aws-3.4.0.jar"),
@@ -96,22 +99,36 @@ def get_spark_session() -> SparkSession:
         .getOrCreate()
     )
 
-    # Set log level
     spark.sparkContext.setLogLevel("WARN")
-
     logger.info("Spark 4.0 session created with optimized S3 configuration")
     return spark
 
 
 def cast_columns(df: DataFrame, casts: Dict[str, Any]) -> DataFrame:
-    """Cast columns of a DataFrame to the specified types."""
+    """Cast DataFrame columns to specified data types.
+
+    Args:
+        df: Input DataFrame.
+        casts: Dictionary mapping column names to Spark data types.
+
+    Returns:
+        DataFrame: DataFrame with casted columns.
+    """
     for col_name, col_type in casts.items():
         df = df.withColumn(col_name, col(col_name).cast(col_type))
     return df
 
 
 def normalize_price_column(df: DataFrame, price_col: str) -> DataFrame:
-    """Normalize price columns by removing currency symbols and converting to decimal."""
+    """Remove currency symbols and convert price column to decimal.
+
+    Args:
+        df: Input DataFrame.
+        price_col: Name of price column to normalize.
+
+    Returns:
+        DataFrame: DataFrame with cleaned price column as decimal.
+    """
     return df.withColumn(
         price_col + "_clean",
         regexp_replace(col(price_col), r"[\$,]", "").cast(DecimalType(12, 2)),
@@ -119,25 +136,43 @@ def normalize_price_column(df: DataFrame, price_col: str) -> DataFrame:
 
 
 def extract_city_from_path(file_path: str) -> str:
-    """Extract city name from bronze layer file path."""
-    # Expected format: s3://bucket/bronze/duckdb/2025-06-10_london_listings.parquet.zstd
+    """Extract city name from bronze layer file path.
+
+    Expected path format:
+    s3://bucket/bronze/duckdb/2025-06-10_london_listings.parquet.zstd
+
+    Args:
+        file_path: S3 path of bronze layer file.
+
+    Returns:
+        str: City name extracted from path.
+    """
     filename = file_path.split("/")[-1]
     parts = filename.split("_")
     if len(parts) >= 3:
-        return parts[1]  # Extract city from date_city_filename pattern
+        return parts[1]
     return "unknown"
 
 
 def clean_listings(df: DataFrame, city: str) -> DataFrame:
-    """Clean and transform listings data."""
+    """Clean and transform listings DataFrame for silver layer.
+
+    Performs type casting, price normalization, date conversion,
+    room type standardization, deduplication, and feature engineering.
+
+    Args:
+        df: Raw listings DataFrame from bronze layer.
+        city: City name for metadata columns.
+
+    Returns:
+        DataFrame: Cleaned listings DataFrame.
+    """
     logger.info(f"Cleaning listings data for {city}")
 
-    # Add city and snapshot_date columns
     df = df.withColumn("city", lit(city)).withColumn(
         "snapshot_date", lit(datetime.now().strftime("%Y-%m-%d"))
     )
 
-    # Define column casts
     casts = {
         "id": IntegerType(),
         "host_id": IntegerType(),
@@ -153,10 +188,8 @@ def clean_listings(df: DataFrame, city: str) -> DataFrame:
     }
     df_clean = cast_columns(df, casts)
 
-    # Normalize price column
     df_clean = normalize_price_column(df_clean, "price")
 
-    # Convert date columns
     df_clean = (
         df_clean.withColumn("host_since", to_date(col("host_since")))
         .withColumn("last_scraped", to_date(col("last_scraped")))
@@ -164,7 +197,6 @@ def clean_listings(df: DataFrame, city: str) -> DataFrame:
         .withColumn("last_review", to_date(col("last_review")))
     )
 
-    # Normalize room_type
     df_clean = df_clean.withColumn(
         "room_type_clean",
         when(lower(col("room_type")).contains("entire"), "entire_home")
@@ -174,7 +206,6 @@ def clean_listings(df: DataFrame, city: str) -> DataFrame:
         .otherwise(lower(col("room_type"))),
     )
 
-    # Deduplicate by keeping latest record per listing id
     df_clean = (
         df_clean.withColumn(
             "row_num",
@@ -184,7 +215,6 @@ def clean_listings(df: DataFrame, city: str) -> DataFrame:
         .drop("row_num")
     )
 
-    # Create price buckets
     quantiles = (
         df_clean.select("price_clean")
         .na.drop()
@@ -194,7 +224,6 @@ def clean_listings(df: DataFrame, city: str) -> DataFrame:
     if len(quantiles) >= 4:
         df_clean = df_clean.withColumn("price_bucket_5", lit(1))
 
-    # Select final columns
     final_columns = [
         "id",
         "snapshot_date",
@@ -224,13 +253,22 @@ def clean_listings(df: DataFrame, city: str) -> DataFrame:
 
 
 def clean_calendar(df: DataFrame, city: str) -> DataFrame:
-    """Clean and transform calendar data."""
+    """Clean and transform calendar DataFrame.
+
+    Converts date strings to date objects, availability flags to integers,
+    and normalizes price columns.
+
+    Args:
+        df: Raw calendar DataFrame from bronze layer.
+        city: City name for metadata columns.
+
+    Returns:
+        DataFrame: Cleaned calendar DataFrame.
+    """
     logger.info(f"Cleaning calendar data for {city}")
 
-    # Add city column
     df = df.withColumn("city", lit(city))
 
-    # Define column casts
     casts = {
         "listing_id": IntegerType(),
         "minimum_nights": IntegerType(),
@@ -238,7 +276,6 @@ def clean_calendar(df: DataFrame, city: str) -> DataFrame:
     }
     df_clean = cast_columns(df, casts)
 
-    # Convert date and availability columns
     df_clean = df_clean.withColumn("date", to_date(col("date"))).withColumn(
         "available",
         when(lower(col("available")) == "t", 1)
@@ -246,11 +283,9 @@ def clean_calendar(df: DataFrame, city: str) -> DataFrame:
         .otherwise(0),
     )
 
-    # Normalize price columns
     df_clean = normalize_price_column(df_clean, "price")
     df_clean = normalize_price_column(df_clean, "adjusted_price")
 
-    # Calculate occupied (inverse of available)
     df_clean = df_clean.withColumn("occupied", lit(1) - col("available"))
 
     return df_clean.select(
@@ -267,15 +302,24 @@ def clean_calendar(df: DataFrame, city: str) -> DataFrame:
 
 
 def clean_reviews(df: DataFrame, city: str) -> DataFrame:
-    """Clean and transform reviews data with sentiment analysis."""
+    """Clean and transform reviews DataFrame.
+
+    Performs deduplication, filters empty comments, and adds
+    comment length and sentiment placeholders.
+
+    Args:
+        df: Raw reviews DataFrame from bronze layer.
+        city: City name for metadata columns.
+
+    Returns:
+        DataFrame: Cleaned reviews DataFrame.
+    """
     logger.info(f"Cleaning reviews data for {city}")
 
-    # Add city and snapshot_date columns
     df = df.withColumn("city", lit(city)).withColumn(
         "snapshot_date", lit(datetime.now().strftime("%Y-%m-%d"))
     )
 
-    # Define column casts
     casts = {
         "listing_id": IntegerType(),
         "id": IntegerType(),
@@ -283,32 +327,23 @@ def clean_reviews(df: DataFrame, city: str) -> DataFrame:
     }
     df_clean = cast_columns(df, casts)
 
-    # Convert date column
     df_clean = df_clean.withColumn("date", to_date(col("date")))
 
-    # Drop duplicates based on id or combination of key fields
     df_clean = df_clean.dropDuplicates(["id"]).dropDuplicates(
         ["listing_id", "reviewer_id", "date", "comments"]
     )
 
-    # Filter out empty comments
     df_clean = df_clean.filter(col("comments").isNotNull() & (col("comments") != ""))
 
-    # Add comment length as a simple engagement metric
     logger.info("Adding comment analysis features")
 
-    # Add comment length and simple sentiment proxy
     df_with_features = (
         df_clean.withColumn(
             "comment_length",
             when(col("comments").isNull(), 0).otherwise(length(col("comments"))),
         )
-        .withColumn(
-            "polarity", lit(0.0).cast(FloatType())
-        )  # Placeholder for future sentiment
-        .withColumn(
-            "subjectivity", lit(0.0).cast(FloatType())
-        )  # Placeholder for future sentiment
+        .withColumn("polarity", lit(0.0).cast(FloatType()))
+        .withColumn("subjectivity", lit(0.0).cast(FloatType()))
     )
 
     return df_with_features.select(
@@ -328,9 +363,17 @@ def clean_reviews(df: DataFrame, city: str) -> DataFrame:
 def write_to_silver(
     df: DataFrame, table_name: str, partition_cols: List[str], bucket: str = BUCKET_NAME
 ) -> None:
-    """Write DataFrame to silver layer in S3 with partitioning."""
+    """Write DataFrame to S3 silver layer with partitioning.
 
-    # Add partitioning columns if not present
+    Adds year/month partition columns if needed and writes Parquet
+    with ZSTD compression.
+
+    Args:
+        df: DataFrame to write.
+        table_name: Target table name (listings/calendar/reviews).
+        partition_cols: Partition column list (city/year/month).
+        bucket: S3 bucket name.
+    """
     if "year" not in df.columns and "date" in df.columns:
         df = df.withColumn("year", year(col("date"))).withColumn(
             "month", month(col("date"))
@@ -352,7 +395,14 @@ def write_to_silver(
 
 
 def get_bronze_files_from_config() -> List[str]:
-    """Get list of bronze files from cities configuration."""
+    """Generate bronze layer S3 paths from cities configuration.
+
+    Reads Inside Airbnb URLs and constructs corresponding
+    bronze layer Parquet file paths.
+
+    Returns:
+        List[str]: List of S3 paths to bronze layer files.
+    """
     config_path = Path("config/cities.json")
 
     with open(config_path, "r") as f:
@@ -362,7 +412,6 @@ def get_bronze_files_from_config() -> List[str]:
     bronze_files = []
 
     for url in urls:
-        # Extract components from URL to build bronze file path
         parts = url.split("/")
         city = parts[-4]
         date = parts[-3]
@@ -375,17 +424,24 @@ def get_bronze_files_from_config() -> List[str]:
 
 
 def process_bronze_files(spark: SparkSession, bucket: str = BUCKET_NAME) -> None:
-    """Process all bronze files to silver layer."""
+    """Process all bronze files to silver layer.
+
+    Reads Parquet files from S3 bronze layer, applies cleaning
+    transformations, and writes to silver layer partitioned by
+    city/year/month.
+
+    Args:
+        spark: Spark session.
+        bucket: S3 bucket name.
+    """
     logger.info("Starting silver layer processing from bronze files")
 
     bronze_files = get_bronze_files_from_config()
 
-    # Group files by type and city
     listings_files = [f for f in bronze_files if "listings" in f]
     calendar_files = [f for f in bronze_files if "calendar" in f]
     reviews_files = [f for f in bronze_files if "reviews" in f]
 
-    # Process listings
     if listings_files:
         logger.info(f"Processing {len(listings_files)} listings files")
         for file_path in listings_files:
@@ -403,7 +459,6 @@ def process_bronze_files(spark: SparkSession, bucket: str = BUCKET_NAME) -> None
                 logger.error(f"Error processing listings file {file_path}: {e}")
                 continue
 
-    # Process calendar
     if calendar_files:
         logger.info(f"Processing {len(calendar_files)} calendar files")
         for file_path in calendar_files:
@@ -421,7 +476,6 @@ def process_bronze_files(spark: SparkSession, bucket: str = BUCKET_NAME) -> None
                 logger.error(f"Error processing calendar file {file_path}: {e}")
                 continue
 
-    # Process reviews
     if reviews_files:
         logger.info(f"Processing {len(reviews_files)} reviews files")
         for file_path in reviews_files:
@@ -441,7 +495,14 @@ def process_bronze_files(spark: SparkSession, bucket: str = BUCKET_NAME) -> None
 
 
 def run_silver_processing(bucket: str = BUCKET_NAME) -> None:
-    """Main function to run silver layer processing."""
+    """Execute silver layer processing pipeline.
+
+    Creates Spark session, processes bronze files, and handles
+    cleanup on completion or error.
+
+    Args:
+        bucket: S3 bucket name.
+    """
     logger.info("Starting silver layer processing")
 
     spark = get_spark_session()
