@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""
-DuckDB-based data ingestion script for streaming CSV data from URLs to S3.
+"""DuckDB bronze layer ingestion for Airbnb data pipeline.
+
+Streams CSV.gz files from Inside Airbnb URLs to S3 as Parquet files
+with ZSTD compression. Uses HTTPFS extension for direct URL access without
+local downloads.
 """
 
 import json
@@ -19,18 +22,18 @@ logging.basicConfig(
 
 
 def setup_duckdb_connection():
-    """
-    # Set up a DuckDB connection.
-    This setup assumes AWS credentials are configured in the environment
-    (e.g., via AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, or an IAM role).
+    """Configure DuckDB connection for S3 operations.
+
+    Installs HTTPFS extension for URL access and configures AWS S3
+    credentials. AWS credentials should be available in the environment.
+
     Returns:
-        duckdb.DuckDBPyConnection: DuckDB connection object.
+        duckdb.DuckDBPyConnection: Configured connection object.
     """
     try:
         logging.info("Setting up DuckDB Connection")
         config = {"memory_limit": "0.5GB", "temp_directory": "temp_duckdb"}
         conn = duckdb.connect(database=":memory:", config=config)
-        # Install and load httpfs extension
         conn.execute("INSTALL httpfs; LOAD httpfs; INSTALL aws; LOAD aws;")
         conn.execute("""
             CREATE OR REPLACE SECRET secret (
@@ -46,21 +49,21 @@ def setup_duckdb_connection():
 
 
 def duckdb_ingest_to_s3(input_url: str, s3_uri: str) -> float:
-    """
-    Reads data from a URL in a streaming fashion using DuckDB and writes it to S3.
+    """Stream CSV from URL to S3 as Parquet with ZSTD compression.
 
     Args:
-        input_url: URL of the input file (e.g., CSV).
-        s3_uri: S3 URI where the processed data will be written.
-        s3_storage_options: Dictionary containing AWS credentials and configuration.
+        input_url: Source CSV.gz file URL.
+        s3_uri: Destination S3 URI for Parquet output.
 
     Returns:
-        bool: True if successful, False otherwise.
+        float: Ingestion time in seconds.
+
+    Raises:
+        Exception: If ingestion fails.
     """
     ingestion_start = time.perf_counter()
     conn = setup_duckdb_connection()
     try:
-        # Execute the COPY operation
         logging.info(f"Streaming ingestion started for url: {input_url}")
         conn.execute(f"""
             COPY (
@@ -82,18 +85,20 @@ def duckdb_ingest_to_s3(input_url: str, s3_uri: str) -> float:
 
 
 def get_s3_uri(url: str, bucket_name: str) -> str:
-    """
-    Generate S3 URI from the input URL.
+    """Generate S3 output path from Inside Airbnb URL.
+
+    Parses URL components to extract city, date, and filename, then
+    constructs S3 URI in format:
+    s3://{bucket}/bronze/duckdb/{date}_{city}_{filename}.parquet.zstd
 
     Args:
-        url: Input URL to parse.
+        url: Source Inside Airbnb URL.
+        bucket_name: Target S3 bucket name.
 
     Returns:
-        str: Generated S3 URI.
+        str: S3 URI for output Parquet file.
     """
     path = Path(urlparse(url).path)
-
-    # path.parts will be ('/', 'data', 'insideairbnb.com', 'united-kingdom', 'london', '2023-09-03', 'data', 'listings.csv.gz')
     file_name = path.name.replace(".csv.gz", ".parquet.zstd")
     city = path.parts[-4]
     date = path.parts[-3]
@@ -103,13 +108,16 @@ def get_s3_uri(url: str, bucket_name: str) -> str:
 
 
 def main():
-    """Main execution function."""
+    """Orchestrate bronze layer ingestion with parallel processing.
+
+    Loads city URLs from config, processes them concurrently with 4 workers,
+    and writes Parquet files to S3.
+    """
     start_time = time.perf_counter()
 
     logging.info("Starting DuckDB ingestion script")
 
     try:
-        # Load URLs from configuration
         config_path = Path("config/cities.json")
         logging.info("Loading URLs from configuration")
 
@@ -119,9 +127,7 @@ def main():
 
         logging.info(f"Found {len(urls)} URLs to process")
 
-        # Process all URLs with multi-processing (4 workers)
         with ProcessPoolExecutor(max_workers=4) as executor:
-            # Submit all tasks - each calls the existing duckdb_ingest_to_s3 function
             future_to_url = {
                 executor.submit(
                     duckdb_ingest_to_s3,
@@ -131,7 +137,6 @@ def main():
                 for url in urls
             }
 
-            # Wait for all tasks to complete
             for future in as_completed(future_to_url):
                 url = future_to_url[future]
                 try:

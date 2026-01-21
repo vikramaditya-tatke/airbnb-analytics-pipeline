@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
-"""
-Polars-based data ingestion script for streaming CSV data from URLs to S3.
+"""Polars bronze layer ingestion for Airbnb data pipeline.
 
-This script provides high-performance data ingestion using Polars' lazy evaluation
-and streaming capabilities. It processes multiple CSV files concurrently from
-various sources and writes them as compressed Parquet files to S3 storage.
-
-Features:
-- Streaming CSV processing with Polars for memory efficiency
-- Concurrent processing using ProcessPoolExecutor
-- Automatic S3 credential handling via environment variables or IAM roles
-- Robust error handling with detailed logging
-- Compressed Parquet output with ZSTD compression
+Streams CSV.gz files from Inside Airbnb URLs to S3 as Parquet files
+with ZSTD compression. Uses Polars lazy evaluation and streaming for
+memory-efficient processing.
 """
 
 import json
@@ -23,7 +15,6 @@ from urllib.parse import urlparse
 
 import polars as pl
 
-# Use standard logging for consistency with the other script
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -31,28 +22,26 @@ logging.basicConfig(
 
 
 def stream_url_to_s3_with_polars(input_url: str, s3_uri: str) -> float:
-    """
-    Reads data from a URL in a streaming fashion using Polars and writes it to S3.
-    This function assumes AWS credentials are configured in the environment
-    (e.g., via AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, or an IAM role).
+    """Stream CSV from URL to S3 as Parquet with ZSTD compression.
+
+    Uses Polars lazy evaluation for memory-efficient streaming. Relies on
+    s3fs for S3 access with AWS credentials from environment.
 
     Args:
-        input_url: URL of the input file (e.g., CSV).
-        s3_uri: S3 URI where the processed data will be written.
+        input_url: Source CSV.gz file URL.
+        s3_uri: Destination S3 URI for Parquet output.
 
     Returns:
-        float: The total time taken for the ingestion in seconds.
+        float: Ingestion time in seconds.
+
+    Raises:
+        Exception: If ingestion fails.
     """
     ingestion_start = time.perf_counter()
     try:
         logging.info(f"Streaming ingestion started for url: {input_url}")
 
-        # Polars' scan_csv initiates a lazy frame that streams data
         lf = pl.scan_csv(input_url)
-
-        # sink_parquet will execute the query and write to S3 in a streaming fashion.
-        # It uses s3fs under the hood, which automatically finds AWS credentials
-        # from environment variables or IAM roles.
         lf.sink_parquet(
             path=s3_uri,
             compression="zstd",
@@ -68,24 +57,27 @@ def stream_url_to_s3_with_polars(input_url: str, s3_uri: str) -> float:
             f"Ingestion failed for url: {input_url}, \nTime: {ingestion_time:.2f} seconds",
             exc_info=True,
         )
-        # Re-raise the exception to be caught by the main process
         raise
 
 
 def get_s3_uri(url: str, bucket_name: str) -> str:
-    """
-    Generate S3 URI from the input URL using robust parsing.
+    """Generate S3 output path from Inside Airbnb URL.
+
+    Parses URL to extract city, date, and filename, constructing S3 URI:
+    s3://{bucket}/bronze/polars/{date}_{city}_{filename}.parquet.zstd
 
     Args:
-        url: Input URL to parse.
-        bucket_name: The S3 bucket to write to.
+        url: Source Inside Airbnb URL.
+        bucket_name: Target S3 bucket name.
 
     Returns:
-        str: Generated S3 URI.
+        str: S3 URI for output Parquet file.
+
+    Raises:
+        ValueError: If URL path structure is malformed.
     """
     try:
         path = Path(urlparse(url).path)
-        # Example path.parts: ('/', 'data', 'insideairbnb.com', ..., 'london', '2023-09-03', 'data', 'listings.csv.gz')
         file_name = path.name.replace(".csv.gz", ".parquet.zstd")
         city = path.parts[-4]
         date = path.parts[-3]
@@ -97,21 +89,15 @@ def get_s3_uri(url: str, bucket_name: str) -> str:
 
 
 def main():
-    """
-    Main execution function for Polars-based data ingestion.
+    """Orchestrate bronze layer ingestion with Polars and parallel processing.
 
-    Orchestrates the entire ingestion process by:
-    1. Loading configuration from cities.json
-    2. Setting up parallel processing with ProcessPoolExecutor
-    3. Submitting ingestion tasks for each URL
-    4. Monitoring progress and handling errors
-    5. Reporting final execution statistics
+    Loads city URLs, processes concurrently with 4 workers, and writes
+    Parquet files to S3.
     """
     start_time = time.perf_counter()
     logging.info("Starting Polars ingestion script")
 
     try:
-        # Load URLs from configuration
         config_path = Path("config/cities.json")
         logging.info("Loading URLs from configuration")
         with open(config_path, "r") as f:
@@ -122,9 +108,7 @@ def main():
 
         bucket_name = "airbnb-analytics-bucket-v2"
 
-        # Process all URLs with multi-processing (4 workers)
         with ProcessPoolExecutor(max_workers=4) as executor:
-            # Submit all tasks to the process pool
             future_to_url = {
                 executor.submit(
                     stream_url_to_s3_with_polars,
@@ -134,7 +118,6 @@ def main():
                 for url in urls
             }
 
-            # Wait for all tasks to complete and process results
             for future in as_completed(future_to_url):
                 url = future_to_url[future]
                 try:
