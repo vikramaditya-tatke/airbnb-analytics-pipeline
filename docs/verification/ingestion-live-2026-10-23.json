@@ -1,0 +1,116 @@
+{
+  "bucket": "airbnb-analytics-bucket-v2",
+  "region": "eu-west-2",
+  "first_run": {
+    "ingested": 3,
+    "skipped": 0,
+    "recovered": 0,
+    "failed": 0
+  },
+  "rerun_engine": "polars",
+  "rerun": {
+    "ingested": 0,
+    "skipped": 3,
+    "recovered": 0,
+    "failed": 0
+  },
+  "object_versions_before": 6,
+  "object_versions_after": 6,
+  "no_new_versions": true,
+  "verify": {
+    "status": "complete",
+    "verified": 3,
+    "bucket": "airbnb-analytics-bucket-v2"
+  },
+  "bootstrap_rerun": {
+    "bucket": "airbnb-analytics-bucket-v2",
+    "region": "eu-west-2",
+    "created": false
+  },
+  "roundtrip_objects": [
+    {
+      "key": "bronze/city=albany/snapshot_date=2025-08-04/calendar.parquet",
+      "rows": 167535,
+      "parquet_sha256": "402c16db952560535aeaeeb2ae6a05467fca3b53432df3ebfd20b092fc5121e3",
+      "size_bytes": 25452,
+      "version_id": "v7Q0EcURkVre7OxTDpn6cn2anks8WyN9",
+      "encryption": "AES256"
+    },
+    {
+      "key": "bronze/city=albany/snapshot_date=2025-08-04/listings.parquet",
+      "rows": 459,
+      "parquet_sha256": "40f8ff07b7cd53aac657c6108435b9dc2691ecb9e2975b5572588cc7f9cfb957",
+      "size_bytes": 205696,
+      "version_id": "MjICdyCCDegolMGzb21Km8mECIqJ6fKO",
+      "encryption": "AES256"
+    },
+    {
+      "key": "bronze/city=albany/snapshot_date=2025-08-04/reviews.parquet",
+      "rows": 26918,
+      "parquet_sha256": "5d73155a332e3bee1eaf72d62ca9c5fcd7ba36b42e9fddc76b61d914295236cd",
+      "size_bytes": 2018882,
+      "version_id": "2DsV4EBRHOxmo4qQrNhTGFRzor1ySk7f",
+      "encryption": "AES256"
+    }
+  ],
+  "security": {
+    "region": "eu-west-2",
+    "public_access_block": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+    },
+    "versioning": "Enabled",
+    "encryption": {
+      "Rules": [
+        {
+          "ApplyServerSideEncryptionByDefault": {
+            "SSEAlgorithm": "AES256"
+          },
+          "BucketKeyEnabled": false
+        }
+      ]
+    },
+    "ownership": {
+      "Rules": [
+        {
+          "ObjectOwnership": "BucketOwnerEnforced"
+        }
+      ]
+    },
+    "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "DenyInsecureTransport",
+          "Effect": "Deny",
+          "Principal": "*",
+          "Action": "s3:*",
+          "Resource": [
+            "arn:aws:s3:::airbnb-analytics-bucket-v2",
+            "arn:aws:s3:::airbnb-analytics-bucket-v2/*"
+          ],
+          "Condition": {
+            "Bool": {
+              "aws:PrincipalIsAWSService": "false",
+              "aws:SecureTransport": "false"
+            }
+          }
+        }
+      ]
+    },
+    "lifecycle": [
+      {
+        "ID": "AbortIncompleteIngestionUploads",
+        "Filter": {
+          "Prefix": ""
+        },
+        "Status": "Enabled",
+        "AbortIncompleteMultipartUpload": {
+          "DaysAfterInitiation": 7
+        }
+      }
+    ]
+  }
+}

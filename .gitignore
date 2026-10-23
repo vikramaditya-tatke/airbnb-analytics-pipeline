@@ -170,3 +170,5 @@ data/*.parquet
 *.temp
 work/
 scripts/work/
+.pipeline-work/
+reports/ingestion/

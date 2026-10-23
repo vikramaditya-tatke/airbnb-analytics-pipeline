@@ -1,0 +1,608 @@
+{
+  "verification_date": "2026-10-23",
+  "timezone": "Europe/London",
+  "git_commit": "7a88f97",
+  "verdict": "FAIL: the pipeline does not work end to end",
+  "production_code_modified": false,
+  "s3_objects_written": false,
+  "environment": {
+    "python": "3.12.12",
+    "java": "17.0.21 (isolated /tmp runtime)",
+    "duckdb": "1.3.2",
+    "polars": "1.34.0",
+    "pyspark": "4.0.1",
+    "hadoop": "3.4.1",
+    "airflow": "3.1.3",
+    "pytest": "9.1.1"
+  },
+  "sources": {
+    "configured": 363,
+    "head_status_counts": {
+      "200": 309,
+      "403": 54
+    },
+    "failed_get_status_counts": {
+      "403": 54
+    },
+    "unavailable_cities": [
+      "barcelona",
+      "boston",
+      "buenos-aires",
+      "euskadi",
+      "jersey-city",
+      "london",
+      "madrid",
+      "malaga",
+      "mallorca",
+      "melbourne",
+      "new-york-city",
+      "newark",
+      "paris",
+      "santiago",
+      "sevilla",
+      "stockholm",
+      "sydney",
+      "valencia"
+    ],
+    "confirmed_failures": [
+      {
+        "url": "https://data.insideairbnb.com/spain/catalonia/barcelona/2025-06-12/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/catalonia/barcelona/2025-06-12/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/catalonia/barcelona/2025-06-12/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/ma/boston/2025-06-19/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/ma/boston/2025-06-19/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/ma/boston/2025-06-19/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/argentina/ciudad-aut\u00f3noma-de-buenos-aires/buenos-aires/2025-01-29/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/argentina/ciudad-aut\u00f3noma-de-buenos-aires/buenos-aires/2025-01-29/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/argentina/ciudad-aut\u00f3noma-de-buenos-aires/buenos-aires/2025-01-29/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/pv/euskadi/2025-06-28/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/pv/euskadi/2025-06-28/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/pv/euskadi/2025-06-28/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/nj/jersey-city/2025-06-22/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/nj/jersey-city/2025-06-22/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/nj/jersey-city/2025-06-22/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-kingdom/england/london/2025-06-10/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-kingdom/england/london/2025-06-10/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-kingdom/england/london/2025-06-10/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/comunidad-de-madrid/madrid/2025-06-12/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/comunidad-de-madrid/madrid/2025-06-12/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/comunidad-de-madrid/madrid/2025-06-12/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/andaluc\u00eda/malaga/2025-06-29/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/andaluc\u00eda/malaga/2025-06-29/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/andaluc\u00eda/malaga/2025-06-29/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/islas-baleares/mallorca/2025-06-15/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/islas-baleares/mallorca/2025-06-15/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/islas-baleares/mallorca/2025-06-15/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/australia/vic/melbourne/2025-06-10/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/australia/vic/melbourne/2025-06-10/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/australia/vic/melbourne/2025-06-10/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/ny/new-york-city/2025-08-01/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/ny/new-york-city/2025-08-01/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/ny/new-york-city/2025-08-01/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/nj/newark/2025-06-28/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/nj/newark/2025-06-28/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/united-states/nj/newark/2025-06-28/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/france/ile-de-france/paris/2025-06-06/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/france/ile-de-france/paris/2025-06-06/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/france/ile-de-france/paris/2025-06-06/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/chile/rm/santiago/2024-12-27/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/chile/rm/santiago/2024-12-27/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/chile/rm/santiago/2024-12-27/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/andaluc\u00eda/sevilla/2025-06-28/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/andaluc\u00eda/sevilla/2025-06-28/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/andaluc\u00eda/sevilla/2025-06-28/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/sweden/stockholms-l\u00e4n/stockholm/2025-06-27/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/sweden/stockholms-l\u00e4n/stockholm/2025-06-27/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/sweden/stockholms-l\u00e4n/stockholm/2025-06-27/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/australia/nsw/sydney/2025-06-10/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/australia/nsw/sydney/2025-06-10/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/australia/nsw/sydney/2025-06-10/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/vc/valencia/2025-06-20/data/listings.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/vc/valencia/2025-06-20/data/calendar.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      },
+      {
+        "url": "https://data.insideairbnb.com/spain/vc/valencia/2025-06-20/data/reviews.csv.gz",
+        "status": 403,
+        "content_length": null,
+        "get_status": 403
+      }
+    ]
+  },
+  "aws": {
+    "profile": "aws-personal-prod",
+    "sts": "PASS",
+    "configured_bucket": "airbnb-analytics-bucket-v2",
+    "list_objects_result": "NoSuchBucket"
+  },
+  "local_services": {
+    "docker_cli": "not installed",
+    "clickhouse_http_8123": "connection refused",
+    "spark_ui_8083": "connection refused",
+    "stock_spark_session_master": "local[*]",
+    "stock_s3_read": "ClassNotFoundException: org.apache.hadoop.fs.s3a.S3AFileSystem"
+  },
+  "bronze_http": [
+    {
+      "engine": "duckdb",
+      "extensions": "staged official 1.3.2 files",
+      "output": "local",
+      "secret_provider": "config",
+      "rows": 459,
+      "http_ingest": "PASS"
+    },
+    {
+      "engine": "polars",
+      "http_ingest": "PASS"
+    }
+  ],
+  "real_data_scope": {
+    "city": "albany",
+    "snapshot": "2025-08-04",
+    "bronze_paths": "local /tmp paths; DuckDB connection skips S3 setup for local input/output",
+    "silver_evaluation": "actual clean functions followed by a local Spark Parquet write"
+  },
+  "real_data_results": [
+    {
+      "engine": "duckdb",
+      "table": "listings",
+      "bronze_rows": 459,
+      "bronze": "PASS",
+      "silver": "FAIL",
+      "silver_error": "ArithmeticException: [CAST_OVERFLOW] The value 559249822516788574L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003",
+      "relevant_bronze_types": {
+        "id": "BIGINT",
+        "price": "VARCHAR",
+        "review_scores_rating": "DOUBLE"
+      }
+    },
+    {
+      "engine": "duckdb",
+      "table": "calendar",
+      "bronze_rows": 167535,
+      "bronze": "PASS",
+      "silver": "FAIL",
+      "silver_error": "ArithmeticException: [CAST_OVERFLOW] The value 787023821243442039L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003",
+      "relevant_bronze_types": {
+        "listing_id": "BIGINT",
+        "available": "BOOLEAN",
+        "price": "VARCHAR"
+      }
+    },
+    {
+      "engine": "duckdb",
+      "table": "reviews",
+      "bronze_rows": 26918,
+      "bronze": "PASS",
+      "silver": "FAIL",
+      "silver_error": "ArithmeticException: [CAST_OVERFLOW] The value 457366954464901293L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003",
+      "relevant_bronze_types": {
+        "listing_id": "BIGINT",
+        "id": "BIGINT",
+        "reviewer_id": "BIGINT"
+      }
+    },
+    {
+      "engine": "polars",
+      "table": "listings",
+      "bronze_rows": 459,
+      "bronze": "PASS",
+      "silver": "FAIL",
+      "silver_error": "ArithmeticException: [CAST_OVERFLOW] The value 559249822516788574L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003",
+      "relevant_bronze_types": {
+        "id": "BIGINT",
+        "price": "VARCHAR",
+        "review_scores_rating": "DOUBLE"
+      }
+    },
+    {
+      "engine": "polars",
+      "table": "calendar",
+      "bronze_rows": 167535,
+      "bronze": "PASS",
+      "silver": "FAIL",
+      "silver_error": "ArithmeticException: [CAST_OVERFLOW] The value 787023821243442039L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003",
+      "relevant_bronze_types": {
+        "listing_id": "BIGINT",
+        "available": "VARCHAR",
+        "price": "VARCHAR"
+      }
+    },
+    {
+      "engine": "polars",
+      "table": "reviews",
+      "bronze_rows": 26918,
+      "bronze": "PASS",
+      "silver": "FAIL",
+      "silver_error": "ArithmeticException: [CAST_OVERFLOW] The value 457366954464901293L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003",
+      "relevant_bronze_types": {
+        "listing_id": "BIGINT",
+        "id": "BIGINT",
+        "reviewer_id": "BIGINT"
+      }
+    }
+  ],
+  "airflow": {
+    "import_errors": 0,
+    "dag_ids": [
+      "example_astronauts"
+    ],
+    "default_test_run": "1 passed, 2 skipped; default DAG directory contained no repository DAGs",
+    "explicit_repository_dag_tests": "3 passed"
+  },
+  "full_test_counts": {
+    "PASS": 8,
+    "FAIL": 14
+  },
+  "tests": [
+    {
+      "name": "test_file_imports[None-None]",
+      "status": "PASS"
+    },
+    {
+      "name": "test_dag_tags[../../../home/vikramaditya/PersonalProjects/airbnb-analytics-pipeline/dags/exampledag.py]",
+      "status": "PASS"
+    },
+    {
+      "name": "test_dag_retries[../../../home/vikramaditya/PersonalProjects/airbnb-analytics-pipeline/dags/exampledag.py]",
+      "status": "PASS"
+    },
+    {
+      "name": "test_config_has_complete_snapshots_and_unique_paths",
+      "status": "PASS"
+    },
+    {
+      "name": "test_bronze_gzip_to_zstd_parquet[duckdb]",
+      "status": "PASS"
+    },
+    {
+      "name": "test_bronze_gzip_to_zstd_parquet[polars]",
+      "status": "PASS"
+    },
+    {
+      "name": "test_bronze_cli_returns_failure_for_missing_configuration[bronze_duckdb.py]",
+      "status": "FAIL",
+      "message": "AssertionError: 2026-10-23 23:04:10,111 [INFO] Starting DuckDB ingestion script"
+    },
+    {
+      "name": "test_bronze_cli_returns_failure_for_missing_configuration[bronze_polars.py]",
+      "status": "FAIL",
+      "message": "AssertionError: 2026-10-23 23:04:10,541 [INFO] Starting Polars ingestion script"
+    },
+    {
+      "name": "test_price_normalization",
+      "status": "PASS"
+    },
+    {
+      "name": "test_price_normalization_handles_missing_values",
+      "status": "FAIL",
+      "message": "pyspark.errors.exceptions.captured.NumberFormatException: [CAST_INVALID_INPUT] The value '' of the type \"STRING\" cannot be cast to \"DECIMAL(12,2)\" because it is malformed. Correct the value as per the syntax, or change its target type. Use `try_cast` to tolerate malformed input and return NULL instead. SQLSTATE: 22018"
+    },
+    {
+      "name": "test_listings_preserve_modern_ids",
+      "status": "FAIL",
+      "message": "pyspark.errors.exceptions.captured.ArithmeticException: [CAST_OVERFLOW] The value 1479180592963909643L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003"
+    },
+    {
+      "name": "test_listings_preserve_fractional_ratings",
+      "status": "FAIL",
+      "message": "assert 4 == 4.9 \u00b1 4.9e-06"
+    },
+    {
+      "name": "test_listings_have_multiple_price_buckets",
+      "status": "FAIL",
+      "message": "assert 1 > 1"
+    },
+    {
+      "name": "test_listings_preserve_source_snapshot",
+      "status": "FAIL",
+      "message": "AssertionError: assert {'2026-10-23'} == {'2025-08-04'}"
+    },
+    {
+      "name": "test_calendar_accepts_bronze_availability_types[t]",
+      "status": "PASS"
+    },
+    {
+      "name": "test_calendar_accepts_bronze_availability_types[True]",
+      "status": "FAIL",
+      "message": "assert (0, 1) == (1, 0)"
+    },
+    {
+      "name": "test_reviews_preserve_modern_ids",
+      "status": "FAIL",
+      "message": "pyspark.errors.exceptions.captured.ArithmeticException: [CAST_OVERFLOW] The value 1479896777105020048L of the type \"BIGINT\" cannot be cast to \"INT\" due to an overflow. Use `try_cast` to tolerate overflow and return NULL instead. SQLSTATE: 22003"
+    },
+    {
+      "name": "test_reviews_reject_whitespace_only_comments",
+      "status": "FAIL",
+      "message": "AssertionError: assert 1 == 0"
+    },
+    {
+      "name": "test_reviews_sentiment_distinguishes_positive_and_negative",
+      "status": "FAIL",
+      "message": "AssertionError: assert 0.0 > 0"
+    },
+    {
+      "name": "test_silver_write_retains_both_cities",
+      "status": "FAIL",
+      "message": "AssertionError: assert {'london'} == {'albany', 'london'}"
+    },
+    {
+      "name": "test_silver_propagates_failed_input_files",
+      "status": "FAIL",
+      "message": "Failed: DID NOT RAISE Exception"
+    },
+    {
+      "name": "test_s3_runtime_has_required_real_jars",
+      "status": "FAIL",
+      "message": "AssertionError: Required JAR is missing or is a Git LFS pointer: jars/hadoop-aws-3.4.0.jar, jars/aws-java-sdk-bundle-1.12.262.jar"
+    }
+  ],
+  "code_quality": {
+    "new_test_file": "ruff check and format pass",
+    "existing_repository": "8 F401 lint violations in plugins/dag_summary_plugin.py; formatting failure in tests/dags/test_dag_example.py"
+  },
+  "raw_evidence_directory": "/tmp/airbnb-verification"
+}

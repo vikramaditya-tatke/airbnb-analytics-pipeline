@@ -1,0 +1,16 @@
+# Shared by the CLI, both conversion engines, and the Airflow ingestion DAG.
+[aws]
+bucket = "airbnb-analytics-bucket-v2"
+region = "eu-west-2"
+
+[ingestion]
+# Paths below resolve relative to this file, never the shell working directory.
+sources = "cities.json"
+prefix = "bronze"
+engine = "duckdb"
+workers = 2
+http_attempts = 3
+http_timeout = 60.0
+memory_limit = "512MB"
+work_directory = "../.pipeline-work"
+report_directory = "../reports/ingestion"

@@ -6,7 +6,6 @@ processing. Performs data cleaning, feature engineering, and sentiment analysis
 before writing to silver layer in S3.
 """
 
-import json
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
@@ -32,9 +31,11 @@ from pyspark.sql.types import (
     IntegerType,
 )
 
+from airbnb_pipeline.config import load_settings, plan_datasets
+
 REGION = "eu-west-2"
 BUCKET_NAME = "airbnb-analytics-bucket-v2"
-BRONZE_PREFIX = "bronze/duckdb"
+BRONZE_PREFIX = "bronze"
 SILVER_PREFIX = "silver"
 
 structlog.configure(
@@ -147,6 +148,9 @@ def extract_city_from_path(file_path: str) -> str:
     Returns:
         str: City name extracted from path.
     """
+    for part in file_path.split("/"):
+        if part.startswith("city="):
+            return part.removeprefix("city=")
     filename = file_path.split("/")[-1]
     parts = filename.split("_")
     if len(parts) >= 3:
@@ -394,7 +398,7 @@ def write_to_silver(
     logger.info(f"Successfully wrote {table_name} to silver layer")
 
 
-def get_bronze_files_from_config() -> List[str]:
+def get_bronze_files_from_config(bucket: str = BUCKET_NAME) -> List[str]:
     """Generate bronze layer S3 paths from cities configuration.
 
     Reads Inside Airbnb URLs and constructs corresponding
@@ -403,24 +407,11 @@ def get_bronze_files_from_config() -> List[str]:
     Returns:
         List[str]: List of S3 paths to bronze layer files.
     """
-    config_path = Path("config/cities.json")
-
-    with open(config_path, "r") as f:
-        config = json.load(f)
-
-    urls = config["airbnb_urls"]
-    bronze_files = []
-
-    for url in urls:
-        parts = url.split("/")
-        city = parts[-4]
-        date = parts[-3]
-        filename = parts[-1].replace(".csv.gz", ".parquet.zstd")
-
-        bronze_path = f"s3a://{BUCKET_NAME}/{BRONZE_PREFIX}/{date}_{city}_{filename}"
-        bronze_files.append(bronze_path)
-
-    return bronze_files
+    settings = load_settings()
+    return [
+        f"s3a://{bucket}/{dataset.data_key(settings.prefix)}"
+        for dataset in plan_datasets(settings)
+    ]
 
 
 def process_bronze_files(spark: SparkSession, bucket: str = BUCKET_NAME) -> None:
@@ -436,7 +427,7 @@ def process_bronze_files(spark: SparkSession, bucket: str = BUCKET_NAME) -> None
     """
     logger.info("Starting silver layer processing from bronze files")
 
-    bronze_files = get_bronze_files_from_config()
+    bronze_files = get_bronze_files_from_config(bucket)
 
     listings_files = [f for f in bronze_files if "listings" in f]
     calendar_files = [f for f in bronze_files if "calendar" in f]
