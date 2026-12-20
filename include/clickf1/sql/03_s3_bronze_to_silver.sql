@@ -64,17 +64,17 @@ SELECT
     ) AS session_type,
     upper(parts[4]) AS driver_code,
     toUInt16(splitByChar('_', parts[5])[1]) AS lap_number,
-    toUInt32(if(isFinite(tel.time[i]) AND tel.time[i] > 0, round(tel.time[i] * 1000), 0)) AS sample_time_ms,
-    toFloat32(coalesce(tel.distance[i], 0)) AS distance_m,
-    toUInt16(coalesce(tel.speed[i], 0)) AS speed_kmh,
-    toUInt16(coalesce(tel.rpm[i], 0)) AS rpm,
-    toInt8(coalesce(tel.gear[i], 0)) AS gear,
-    toUInt8(coalesce(tel.throttle[i], 0)) AS throttle_pct,
-    toUInt8(coalesce(tel.brake[i], 0) > 0) AS brake,
-    toUInt8(coalesce(tel.drs[i], 0)) AS drs,
-    toFloat32(coalesce(tel.x[i], 0)) AS x,
-    toFloat32(coalesce(tel.y[i], 0)) AS y,
-    toFloat32(coalesce(tel.z[i], 0)) AS z
+    toUInt32(if(isFinite(t_time) AND t_time > 0, round(t_time * 1000), 0)) AS sample_time_ms,
+    toFloat32(coalesce(t_distance, 0)) AS distance_m,
+    toUInt16(coalesce(t_speed, 0)) AS speed_kmh,
+    toUInt16(coalesce(t_rpm, 0)) AS rpm,
+    toInt8(coalesce(t_gear, 0)) AS gear,
+    toUInt8(coalesce(t_throttle, 0)) AS throttle_pct,
+    toUInt8(coalesce(t_brake, 0) > 0) AS brake,
+    toUInt8(coalesce(t_drs, 0)) AS drs,
+    toFloat32(coalesce(t_x, 0)) AS x,
+    toFloat32(coalesce(t_y, 0)) AS y,
+    toFloat32(coalesce(t_z, 0)) AS z
 FROM (
     SELECT splitByChar('/', _file) AS parts, tel
     FROM s3(
@@ -88,13 +88,24 @@ FROM (
     WHERE length(splitByChar('/', _file)) = 5
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
 )
-ARRAY JOIN arrayEnumerate(tel.time) AS i
-WHERE session_type != '' AND tel.time[i] IS NOT NULL
+ARRAY JOIN
+    tel.time AS t_time,
+    tel.distance AS t_distance,
+    tel.speed AS t_speed,
+    tel.rpm AS t_rpm,
+    tel.gear AS t_gear,
+    tel.throttle AS t_throttle,
+    tel.brake AS t_brake,
+    tel.drs AS t_drs,
+    tel.x AS t_x,
+    tel.y AS t_y,
+    tel.z AS t_z
+WHERE session_type != '' AND t_time IS NOT NULL
 SETTINGS
     s3_truncate_on_insert = 1,
     output_format_parquet_compression_method = 'zstd',
-    input_format_parallel_parsing = 1,
-    max_block_size = 64,
+    input_format_parallel_parsing = 0,
+    max_block_size = 128,
     max_insert_threads = 2,
     max_execution_time = 1800;
 
