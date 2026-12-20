@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import json
 import shutil
 import tarfile
+import time
 import urllib.request
 
 import structlog
@@ -19,6 +20,7 @@ from .constants import (
 )
 
 _CHUNK_BYTES = 8 * 1024 * 1024
+_PROGRESS_INTERVAL = 2_000
 _ENTITIES = ("drivers", *STREAM_NAMES)
 _EXACT_ENTITY_FILES: dict[str, str] = {
     "drivers.json": "drivers",
@@ -28,8 +30,14 @@ _EXACT_ENTITY_FILES: dict[str, str] = {
 _log = structlog.get_logger(component="clickf1.extract")
 
 
-def _classify_entity(filename: str) -> str | None:
-    """Map an archive member basename to its target ClickF1 entity name."""
+def _match_entity(member: tarfile.TarInfo, gp_set: set[str]) -> str | None:
+    """Return the entity name for a matching archive member, or None to skip."""
+    if not member.isfile():
+        return None
+    parts = member.name.split("/")
+    if len(parts) not in (4, 5) or parts[1] not in gp_set:
+        return None
+    filename = parts[-1]
     if filename.endswith("_tel.json"):
         return "telemetry"
     return _EXACT_ENTITY_FILES.get(filename)
@@ -72,6 +80,16 @@ def extract_month_json_to_s3(
         for entity in _ENTITIES
     }
     counts = dict.fromkeys(_ENTITIES, 0)
+    scanned_members = 0
+    started_at = time.monotonic()
+
+    _log.info(
+        "bronze.json_extract_started",
+        season=season,
+        month=month,
+        bronze_key=bronze_key,
+        grand_prix=gp_names,
+    )
 
     with ExitStack() as stack:
         writers: dict[str, zstd.ZstdFile] = {}
@@ -86,23 +104,33 @@ def extract_month_json_to_s3(
         archive = stack.enter_context(tarfile.open(fileobj=archive_stream, mode="r|gz"))
 
         for member in archive:
-            if not member.isfile() or not member.name.endswith(".json"):
-                continue
-            parts = member.name.split("/")
-            if len(parts) not in (4, 5) or parts[1] not in gp_set:
-                continue
-            entity = _classify_entity(parts[-1])
+            scanned_members += 1
+            entity = _match_entity(member, gp_set)
             if entity is None:
                 continue
-            extracted = archive.extractfile(member)
-            if extracted is None:
-                continue
-            raw_body = extracted.read().strip()
-            if not raw_body.startswith(b"{"):
-                continue
+            raw_body = archive.extractfile(member).read().strip()  # type: ignore[union-attr]
             prefix = f'{{"_file":{json.dumps(member.name)},'.encode()
             writers[entity].write(prefix + raw_body[1:] + b"\n")
             counts[entity] += 1
+            total_written = sum(counts.values())
+            if total_written % _PROGRESS_INTERVAL == 0:
+                _log.info(
+                    "bronze.json_extract_progress",
+                    season=season,
+                    month=month,
+                    scanned_members=scanned_members,
+                    written_files=total_written,
+                    counts=counts,
+                    elapsed_s=round(time.monotonic() - started_at, 1),
+                )
 
-    _log.info("bronze.json_extracted", season=season, month=month, counts=counts)
+    _log.info(
+        "bronze.json_extracted",
+        season=season,
+        month=month,
+        scanned_members=scanned_members,
+        counts=counts,
+        elapsed_s=round(time.monotonic() - started_at, 1),
+        json_keys=json_keys,
+    )
     return json_keys
