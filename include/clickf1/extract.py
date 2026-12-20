@@ -2,6 +2,7 @@
 
 from compression import zstd
 from contextlib import ExitStack
+import io
 import shutil
 import tarfile
 import time
@@ -95,8 +96,11 @@ def extract_month_json_to_s3(
         writers: dict[str, zstd.ZstdFile] = {}
         for entity, s3_key in json_keys.items():
             destination = ObjectStoragePath(f"s3://{bucket}/{s3_key}", conn_id=AWS_CONN_ID)
-            raw_stream = stack.enter_context(destination.open("wb"))
-            zstd_writer = stack.enter_context(zstd.ZstdFile(raw_stream, "wb"))
+            raw_stream = stack.enter_context(destination.open("wb", block_size=_CHUNK_BYTES))
+            fixed_writer = stack.enter_context(
+                io.BufferedWriter(raw_stream, buffer_size=_CHUNK_BYTES)
+            )
+            zstd_writer = stack.enter_context(zstd.ZstdFile(fixed_writer, "wb"))
             writers[entity] = zstd_writer
 
         archive_path = ObjectStoragePath(f"s3://{bucket}/{bronze_key}", conn_id=AWS_CONN_ID)
