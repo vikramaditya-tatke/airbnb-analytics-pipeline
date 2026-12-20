@@ -14,6 +14,8 @@ airflow:
       conn_login: clickhouse
       conn_password: clickhouse
       conn_port: 8123
+      conn_extra:
+        send_receive_timeout: 1800
   pools:
     - pool_name:
       pool_slot:

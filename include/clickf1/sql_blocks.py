@@ -74,7 +74,7 @@ def gold_entity_parameters(entity: str) -> dict[str, str]:
 def build_silver_entity_parameters(
     *,
     s3_bucket: str,
-    bronze_key: str,
+    json_keys: dict[str, str],
     manifest: dict[str, Any],
     s3_endpoint: str,
 ) -> dict[str, dict[str, Any]]:
@@ -84,22 +84,19 @@ def build_silver_entity_parameters(
     month: int = manifest["month"]
     round_lookup: dict[str, int] = manifest["round_lookup"]
 
-    gp_names = list(round_lookup.keys())
-    gp_glob = gp_names[0] if len(gp_names) == 1 else f"{{{','.join(gp_names)}}}"
     common = {
-        "bronze_url": f"{base_url}/{bronze_key.lstrip('/')}",
         "season": season,
-        "gp_glob": gp_glob,
-        "gp_names": gp_names,
+        "gp_names": list(round_lookup.keys()),
         "gp_rounds": list(round_lookup.values()),
     }
     return {
         entity: common
         | {
+            "bronze_json_url": f"{base_url}/{json_keys[entity].lstrip('/')}",
             "silver_url": (
                 f"{base_url}/{S3_PREFIX}/silver/{entity}/"
                 f"season={season}/month={month:02d}/data.parquet"
-            )
+            ),
         }
         for entity in _SILVER_BLOCKS
     }

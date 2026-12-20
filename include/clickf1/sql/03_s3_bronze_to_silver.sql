@@ -1,6 +1,6 @@
--- ClickHouse 26.11 Pure-SQL ELT: Raw S3 Bronze tar.gz -> 4 Hive-Partitioned Silver Parquets
--- Each entity is independent (zero Silver joins); ClickHouse reads tar.gz directly via :: globbing.
--- Parameters: {bronze_url}, {silver_url}, {ak}, {sk}, {st}, {season}, {gp_names}, {gp_rounds}
+-- ClickHouse 26.11 Pure-SQL ELT: Monthly Bronze JSONL (.jsonl.zst) -> 4 Hive-Partitioned Silver Parquets
+-- Each entity is independent (zero Silver joins); ClickHouse reads ZSTD JSONL natively via s3().
+-- Parameters: {bronze_json_url}, {silver_url}, {ak}, {sk}, {st}, {season}, {gp_names}, {gp_rounds}
 
 -- [DRIVERS_BRONZE_TO_SILVER]
 INSERT INTO FUNCTION s3(
@@ -25,12 +25,12 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, drivers
     FROM s3(
-        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/drivers.json'),
+        {bronze_json_url:String},
         {ak:String},
         {sk:String},
         {st:String},
         'JSONEachRow',
-        'drivers Array(Tuple(driver String, dn Nullable(String), team Nullable(String)))'
+        '_file String, drivers Array(Tuple(driver String, dn Nullable(String), team Nullable(String)))'
     )
     WHERE length(splitByChar('/', _file)) = 4
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
@@ -78,12 +78,12 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, tel
     FROM s3(
-        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/*/*_tel.json'),
+        {bronze_json_url:String},
         {ak:String},
         {sk:String},
         {st:String},
         'JSONEachRow',
-        'tel Tuple(time Array(Nullable(Float64)), distance Array(Nullable(Float32)), speed Array(Nullable(Float64)), rpm Array(Nullable(Float64)), gear Array(Nullable(Int16)), throttle Array(Nullable(Float64)), brake Array(Nullable(Float64)), drs Array(Nullable(Int16)), x Array(Nullable(Float32)), y Array(Nullable(Float32)), z Array(Nullable(Float32)))'
+        '_file String, tel Tuple(time Array(Nullable(Float64)), distance Array(Nullable(Float32)), speed Array(Nullable(Float64)), rpm Array(Nullable(Float64)), gear Array(Nullable(Int16)), throttle Array(Nullable(Float64)), brake Array(Nullable(Float64)), drs Array(Nullable(Int16)), x Array(Nullable(Float32)), y Array(Nullable(Float32)), z Array(Nullable(Float32)))'
     )
     WHERE length(splitByChar('/', _file)) = 5
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
@@ -137,12 +137,12 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, *
     FROM s3(
-        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/*/laptimes.json'),
+        {bronze_json_url:String},
         {ak:String},
         {sk:String},
         {st:String},
         'JSONEachRow',
-        'lap Array(Nullable(String)), time Array(Nullable(String)), s1 Array(Nullable(String)), s2 Array(Nullable(String)), s3 Array(Nullable(String)), vi1 Array(Nullable(String)), vi2 Array(Nullable(String)), vfl Array(Nullable(String)), vst Array(Nullable(String)), compound Array(Nullable(String)), life Array(Nullable(String)), stint Array(Nullable(String)), pos Array(Nullable(String)), iacc Array(Nullable(String)), pb Array(Nullable(String)), status Array(Nullable(String)), dNum Array(Nullable(String)), team Array(Nullable(String))'
+        '_file String, lap Array(Nullable(String)), time Array(Nullable(String)), s1 Array(Nullable(String)), s2 Array(Nullable(String)), s3 Array(Nullable(String)), vi1 Array(Nullable(String)), vi2 Array(Nullable(String)), vfl Array(Nullable(String)), vst Array(Nullable(String)), compound Array(Nullable(String)), life Array(Nullable(String)), stint Array(Nullable(String)), pos Array(Nullable(String)), iacc Array(Nullable(String)), pb Array(Nullable(String)), status Array(Nullable(String)), dNum Array(Nullable(String)), team Array(Nullable(String))'
     )
     WHERE length(splitByChar('/', _file)) = 5
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
@@ -194,12 +194,12 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, *
     FROM s3(
-        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/rcm.json'),
+        {bronze_json_url:String},
         {ak:String},
         {sk:String},
         {st:String},
         'JSONEachRow',
-        'msg Array(Nullable(String)), time Array(Nullable(String)), cat Array(Nullable(String)), status Array(Nullable(String)), flag Array(Nullable(String)), scope Array(Nullable(String)), sector Array(Nullable(String)), dNum Array(Nullable(String)), lap Array(Nullable(String))'
+        '_file String, msg Array(Nullable(String)), time Array(Nullable(String)), cat Array(Nullable(String)), status Array(Nullable(String)), flag Array(Nullable(String)), scope Array(Nullable(String)), sector Array(Nullable(String)), dNum Array(Nullable(String)), lap Array(Nullable(String))'
     )
     WHERE length(splitByChar('/', _file)) = 4
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])

@@ -27,7 +27,7 @@ from include.clickf1.constants import (
     STREAM_NAMES,
 )
 from include.clickf1.dbt_metrics import log_dbt_clickhouse_metrics
-from include.clickf1.extract import sync_season_archive_to_s3
+from include.clickf1.extract import extract_month_json_to_s3, sync_season_archive_to_s3
 from include.clickf1.source_structure import (
     TracingInsightsDiscovery,
     finalize_source_structure,
@@ -112,8 +112,8 @@ _SYNC_BRONZE_DOC = """
     tags=["clickf1", "clickhouse", "dbt", "cosmos", "monthly-backfill"],
 )
 def clickf1_pipeline():
-    @task(multiple_outputs=True, doc_md=_SYNC_BRONZE_DOC)
-    def sync_f1_archive() -> dict[str, dict[str, Any]]:
+    @task(doc_md=_SYNC_BRONZE_DOC)
+    def sync_f1_archive() -> dict[str, Any]:
         logical_date: datetime = get_current_context()["logical_date"]
         with TracingInsightsDiscovery(logical_date.year, logical_date.month) as discovery:
             raw_structure = discovery.identify()
@@ -123,17 +123,31 @@ def clickf1_pipeline():
             )
         manifest = finalize_source_structure(raw_structure)
         s3_bucket = Variable.get("clickf1_s3_bucket")
-        s3_endpoint = Variable.get("clickf1_s3_endpoint", default="")
         bronze_key = sync_season_archive_to_s3(manifest["season"], s3_bucket)
+        return {"bronze_key": bronze_key, "manifest": manifest}
+
+    @task(multiple_outputs=True)
+    def extract_f1_json(archive_info: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        manifest: dict[str, Any] = archive_info["manifest"]
+        s3_bucket = Variable.get("clickf1_s3_bucket")
+        s3_endpoint = Variable.get("clickf1_s3_endpoint")
+        json_keys = extract_month_json_to_s3(
+            bucket=s3_bucket,
+            bronze_key=archive_info["bronze_key"],
+            season=manifest["season"],
+            month=manifest["month"],
+            gp_names=list(manifest["round_lookup"].keys()),
+        )
         entity_params = build_silver_entity_parameters(
             s3_bucket=s3_bucket,
-            bronze_key=bronze_key,
+            json_keys=json_keys,
             manifest=manifest,
             s3_endpoint=s3_endpoint,
         )
         return entity_params
 
-    entity_params = sync_f1_archive()
+    archive_info = sync_f1_archive()
+    entity_params = extract_f1_json(archive_info)
 
     parquet_tasks = [
         ClickHouseOperator(
