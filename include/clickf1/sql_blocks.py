@@ -84,10 +84,13 @@ def build_silver_entity_parameters(
     month: int = manifest["month"]
     round_lookup: dict[str, int] = manifest["round_lookup"]
 
+    gp_names = list(round_lookup.keys())
+    gp_glob = gp_names[0] if len(gp_names) == 1 else f"{{{','.join(gp_names)}}}"
     common = {
         "bronze_url": f"{base_url}/{bronze_key.lstrip('/')}",
         "season": season,
-        "gp_names": list(round_lookup.keys()),
+        "gp_glob": gp_glob,
+        "gp_names": gp_names,
         "gp_rounds": list(round_lookup.values()),
     }
     return {

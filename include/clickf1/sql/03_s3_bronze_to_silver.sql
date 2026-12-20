@@ -25,7 +25,7 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, drivers
     FROM s3(
-        concat({bronze_url:String}, ' :: **/drivers.json'),
+        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/drivers.json'),
         {ak:String},
         {sk:String},
         {st:String},
@@ -78,7 +78,7 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, tel
     FROM s3(
-        concat({bronze_url:String}, ' :: **/*_tel.json'),
+        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/*/*_tel.json'),
         {ak:String},
         {sk:String},
         {st:String},
@@ -116,39 +116,39 @@ SELECT
         ''
     ) AS session_type,
     upper(parts[4]) AS driver_code,
-    toUInt8(coalesce(dNum[i], 0)) AS driver_number,
+    toUInt8(coalesce(toInt32OrNull(dNum[i]), 0)) AS driver_number,
     coalesce(team[i], '') AS team_name,
-    toUInt16(lap[i]) AS lap_number,
-    toUInt32(if(isFinite(time[i]) AND time[i] > 0, round(time[i] * 1000), 0)) AS lap_time_ms,
-    toUInt32(if(isFinite(s1[i]) AND s1[i] > 0, round(s1[i] * 1000), 0)) AS sector1_ms,
-    toUInt32(if(isFinite(s2[i]) AND s2[i] > 0, round(s2[i] * 1000), 0)) AS sector2_ms,
-    toUInt32(if(isFinite(s3[i]) AND s3[i] > 0, round(s3[i] * 1000), 0)) AS sector3_ms,
-    toUInt16(coalesce(vi1[i], 0)) AS speed_i1,
-    toUInt16(coalesce(vi2[i], 0)) AS speed_i2,
-    toUInt16(coalesce(vfl[i], 0)) AS speed_fl,
-    toUInt16(coalesce(vst[i], 0)) AS speed_st,
-    upper(if(length(coalesce(compound[i], '')) > 0, coalesce(compound[i], ''), 'UNKNOWN')) AS compound,
-    toUInt8(coalesce(life[i], 0)) AS tyre_life,
-    toUInt8(coalesce(stint[i], 0)) AS stint,
-    toUInt8(coalesce(pos[i], 0)) AS position,
-    coalesce(iacc[i], 1) AS is_accurate,
-    coalesce(pb[i], 0) AS is_personal_best,
+    toUInt16(coalesce(toInt32OrNull(lap[i]), 0)) AS lap_number,
+    toUInt32(if(isFinite(toFloat64OrNull(time[i])) AND toFloat64OrZero(time[i]) > 0, round(toFloat64OrZero(time[i]) * 1000), 0)) AS lap_time_ms,
+    toUInt32(if(isFinite(toFloat64OrNull(s1[i])) AND toFloat64OrZero(s1[i]) > 0, round(toFloat64OrZero(s1[i]) * 1000), 0)) AS sector1_ms,
+    toUInt32(if(isFinite(toFloat64OrNull(s2[i])) AND toFloat64OrZero(s2[i]) > 0, round(toFloat64OrZero(s2[i]) * 1000), 0)) AS sector2_ms,
+    toUInt32(if(isFinite(toFloat64OrNull(s3[i])) AND toFloat64OrZero(s3[i]) > 0, round(toFloat64OrZero(s3[i]) * 1000), 0)) AS sector3_ms,
+    toUInt16(coalesce(toFloat64OrNull(vi1[i]), 0)) AS speed_i1,
+    toUInt16(coalesce(toFloat64OrNull(vi2[i]), 0)) AS speed_i2,
+    toUInt16(coalesce(toFloat64OrNull(vfl[i]), 0)) AS speed_fl,
+    toUInt16(coalesce(toFloat64OrNull(vst[i]), 0)) AS speed_st,
+    upper(if(length(coalesce(compound[i], '')) > 0 AND compound[i] != 'None', coalesce(compound[i], ''), 'UNKNOWN')) AS compound,
+    toUInt8(coalesce(toFloat64OrNull(life[i]), 0)) AS tyre_life,
+    toUInt8(coalesce(toFloat64OrNull(stint[i]), 0)) AS stint,
+    toUInt8(coalesce(toFloat64OrNull(pos[i]), 0)) AS position,
+    toUInt8(lower(coalesce(iacc[i], 'true')) IN ('true', '1')) AS is_accurate,
+    toUInt8(lower(coalesce(pb[i], 'false')) IN ('true', '1')) AS is_personal_best,
     coalesce(status[i], '') AS track_status
 FROM (
     SELECT splitByChar('/', _file) AS parts, *
     FROM s3(
-        concat({bronze_url:String}, ' :: **/laptimes.json'),
+        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/*/laptimes.json'),
         {ak:String},
         {sk:String},
         {st:String},
         'JSONEachRow',
-        'lap Array(Nullable(Int32)), time Array(Nullable(Float64)), s1 Array(Nullable(Float64)), s2 Array(Nullable(Float64)), s3 Array(Nullable(Float64)), vi1 Array(Nullable(Float64)), vi2 Array(Nullable(Float64)), vfl Array(Nullable(Float64)), vst Array(Nullable(Float64)), compound Array(Nullable(String)), life Array(Nullable(Float64)), stint Array(Nullable(Float64)), pos Array(Nullable(Float64)), iacc Array(Nullable(UInt8)), pb Array(Nullable(UInt8)), status Array(Nullable(String)), dNum Array(Nullable(UInt8)), team Array(Nullable(String))'
+        'lap Array(Nullable(String)), time Array(Nullable(String)), s1 Array(Nullable(String)), s2 Array(Nullable(String)), s3 Array(Nullable(String)), vi1 Array(Nullable(String)), vi2 Array(Nullable(String)), vfl Array(Nullable(String)), vst Array(Nullable(String)), compound Array(Nullable(String)), life Array(Nullable(String)), stint Array(Nullable(String)), pos Array(Nullable(String)), iacc Array(Nullable(String)), pb Array(Nullable(String)), status Array(Nullable(String)), dNum Array(Nullable(String)), team Array(Nullable(String))'
     )
     WHERE length(splitByChar('/', _file)) = 5
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
 )
 ARRAY JOIN arrayEnumerate(lap) AS i
-WHERE session_type != '' AND coalesce(lap[i], 0) > 0
+WHERE session_type != '' AND coalesce(toInt32OrNull(lap[i]), 0) > 0
 SETTINGS
     s3_truncate_on_insert = 1,
     output_format_parquet_compression_method = 'zstd',
@@ -194,7 +194,7 @@ SELECT
 FROM (
     SELECT splitByChar('/', _file) AS parts, *
     FROM s3(
-        concat({bronze_url:String}, ' :: **/rcm.json'),
+        concat({bronze_url:String}, ' :: */', {gp_glob:String}, '/*/rcm.json'),
         {ak:String},
         {sk:String},
         {st:String},
