@@ -1,0 +1,214 @@
+-- ClickHouse 26.11 Pure-SQL ELT: Raw S3 Bronze tar.gz -> 4 Hive-Partitioned Silver Parquets
+-- Each entity is independent (zero Silver joins); ClickHouse reads tar.gz directly via :: globbing.
+-- Parameters: {bronze_url}, {silver_url}, {ak}, {sk}, {st}, {season}, {gp_names}, {gp_rounds}
+
+-- [DRIVERS_BRONZE_TO_SILVER]
+INSERT INTO FUNCTION s3(
+    {silver_url:String},
+    {ak:String},
+    {sk:String},
+    {st:String},
+    'Parquet'
+)
+SELECT
+    toUInt16({season:UInt16}) AS season,
+    parts[2] AS grand_prix,
+    transform(
+        parts[3],
+        ['Practice 1','Practice 2','Practice 3','Sprint Qualifying','Sprint Shootout','Sprint','Qualifying','Race','FP1','FP2','FP3','SQ','S','Q','R'],
+        ['FP1','FP2','FP3','SQ','SQ','S','Q','R','FP1','FP2','FP3','SQ','S','Q','R'],
+        ''
+    ) AS session_type,
+    upper(drv.driver) AS driver_code,
+    toUInt8(coalesce(toInt32OrNull(drv.dn), 0)) AS driver_number,
+    coalesce(drv.team, '') AS team_name
+FROM (
+    SELECT splitByChar('/', _file) AS parts, drivers
+    FROM s3(
+        concat({bronze_url:String}, ' :: **/drivers.json'),
+        {ak:String},
+        {sk:String},
+        {st:String},
+        'JSONEachRow',
+        'drivers Array(Tuple(driver String, dn Nullable(String), team Nullable(String)))'
+    )
+    WHERE length(splitByChar('/', _file)) = 4
+      AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
+)
+ARRAY JOIN drivers AS drv
+WHERE session_type != ''
+SETTINGS
+    s3_truncate_on_insert = 1,
+    output_format_parquet_compression_method = 'zstd',
+    input_format_parallel_parsing = 1,
+    max_insert_threads = 4,
+    max_execution_time = 600;
+
+-- [TELEMETRY_BRONZE_TO_SILVER]
+INSERT INTO FUNCTION s3(
+    {silver_url:String},
+    {ak:String},
+    {sk:String},
+    {st:String},
+    'Parquet'
+)
+SELECT
+    toUInt16({season:UInt16}) AS season,
+    toUInt8(transform(parts[2], {gp_names:Array(String)}, {gp_rounds:Array(UInt8)}, 0)) AS round_number,
+    parts[2] AS grand_prix,
+    transform(
+        parts[3],
+        ['Practice 1','Practice 2','Practice 3','Sprint Qualifying','Sprint Shootout','Sprint','Qualifying','Race','FP1','FP2','FP3','SQ','S','Q','R'],
+        ['FP1','FP2','FP3','SQ','SQ','S','Q','R','FP1','FP2','FP3','SQ','S','Q','R'],
+        ''
+    ) AS session_type,
+    upper(parts[4]) AS driver_code,
+    toUInt16(splitByChar('_', parts[5])[1]) AS lap_number,
+    toUInt32(if(isFinite(tel.time[i]) AND tel.time[i] > 0, round(tel.time[i] * 1000), 0)) AS sample_time_ms,
+    toFloat32(coalesce(tel.distance[i], 0)) AS distance_m,
+    toUInt16(coalesce(tel.speed[i], 0)) AS speed_kmh,
+    toUInt16(coalesce(tel.rpm[i], 0)) AS rpm,
+    toInt8(coalesce(tel.gear[i], 0)) AS gear,
+    toUInt8(coalesce(tel.throttle[i], 0)) AS throttle_pct,
+    toUInt8(coalesce(tel.brake[i], 0) > 0) AS brake,
+    toUInt8(coalesce(tel.drs[i], 0)) AS drs,
+    toFloat32(coalesce(tel.x[i], 0)) AS x,
+    toFloat32(coalesce(tel.y[i], 0)) AS y,
+    toFloat32(coalesce(tel.z[i], 0)) AS z
+FROM (
+    SELECT splitByChar('/', _file) AS parts, tel
+    FROM s3(
+        concat({bronze_url:String}, ' :: **/*_tel.json'),
+        {ak:String},
+        {sk:String},
+        {st:String},
+        'JSONEachRow',
+        'tel Tuple(time Array(Nullable(Float64)), distance Array(Nullable(Float32)), speed Array(Nullable(Float64)), rpm Array(Nullable(Float64)), gear Array(Nullable(Int16)), throttle Array(Nullable(Float64)), brake Array(Nullable(Float64)), drs Array(Nullable(Int16)), x Array(Nullable(Float32)), y Array(Nullable(Float32)), z Array(Nullable(Float32)))'
+    )
+    WHERE length(splitByChar('/', _file)) = 5
+      AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
+)
+ARRAY JOIN arrayEnumerate(tel.time) AS i
+WHERE session_type != '' AND tel.time[i] IS NOT NULL
+SETTINGS
+    s3_truncate_on_insert = 1,
+    output_format_parquet_compression_method = 'zstd',
+    input_format_parallel_parsing = 1,
+    max_insert_threads = 4,
+    max_execution_time = 600;
+
+-- [LAPS_BRONZE_TO_SILVER]
+INSERT INTO FUNCTION s3(
+    {silver_url:String},
+    {ak:String},
+    {sk:String},
+    {st:String},
+    'Parquet'
+)
+SELECT
+    toUInt16({season:UInt16}) AS season,
+    toUInt8(transform(parts[2], {gp_names:Array(String)}, {gp_rounds:Array(UInt8)}, 0)) AS round_number,
+    parts[2] AS grand_prix,
+    transform(
+        parts[3],
+        ['Practice 1','Practice 2','Practice 3','Sprint Qualifying','Sprint Shootout','Sprint','Qualifying','Race','FP1','FP2','FP3','SQ','S','Q','R'],
+        ['FP1','FP2','FP3','SQ','SQ','S','Q','R','FP1','FP2','FP3','SQ','S','Q','R'],
+        ''
+    ) AS session_type,
+    upper(parts[4]) AS driver_code,
+    toUInt8(coalesce(dNum[i], 0)) AS driver_number,
+    coalesce(team[i], '') AS team_name,
+    toUInt16(lap[i]) AS lap_number,
+    toUInt32(if(isFinite(time[i]) AND time[i] > 0, round(time[i] * 1000), 0)) AS lap_time_ms,
+    toUInt32(if(isFinite(s1[i]) AND s1[i] > 0, round(s1[i] * 1000), 0)) AS sector1_ms,
+    toUInt32(if(isFinite(s2[i]) AND s2[i] > 0, round(s2[i] * 1000), 0)) AS sector2_ms,
+    toUInt32(if(isFinite(s3[i]) AND s3[i] > 0, round(s3[i] * 1000), 0)) AS sector3_ms,
+    toUInt16(coalesce(vi1[i], 0)) AS speed_i1,
+    toUInt16(coalesce(vi2[i], 0)) AS speed_i2,
+    toUInt16(coalesce(vfl[i], 0)) AS speed_fl,
+    toUInt16(coalesce(vst[i], 0)) AS speed_st,
+    upper(if(length(coalesce(compound[i], '')) > 0, coalesce(compound[i], ''), 'UNKNOWN')) AS compound,
+    toUInt8(coalesce(life[i], 0)) AS tyre_life,
+    toUInt8(coalesce(stint[i], 0)) AS stint,
+    toUInt8(coalesce(pos[i], 0)) AS position,
+    coalesce(iacc[i], 1) AS is_accurate,
+    coalesce(pb[i], 0) AS is_personal_best,
+    coalesce(status[i], '') AS track_status
+FROM (
+    SELECT splitByChar('/', _file) AS parts, *
+    FROM s3(
+        concat({bronze_url:String}, ' :: **/laptimes.json'),
+        {ak:String},
+        {sk:String},
+        {st:String},
+        'JSONEachRow',
+        'lap Array(Nullable(Int32)), time Array(Nullable(Float64)), s1 Array(Nullable(Float64)), s2 Array(Nullable(Float64)), s3 Array(Nullable(Float64)), vi1 Array(Nullable(Float64)), vi2 Array(Nullable(Float64)), vfl Array(Nullable(Float64)), vst Array(Nullable(Float64)), compound Array(Nullable(String)), life Array(Nullable(Float64)), stint Array(Nullable(Float64)), pos Array(Nullable(Float64)), iacc Array(Nullable(UInt8)), pb Array(Nullable(UInt8)), status Array(Nullable(String)), dNum Array(Nullable(UInt8)), team Array(Nullable(String))'
+    )
+    WHERE length(splitByChar('/', _file)) = 5
+      AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
+)
+ARRAY JOIN arrayEnumerate(lap) AS i
+WHERE session_type != '' AND coalesce(lap[i], 0) > 0
+SETTINGS
+    s3_truncate_on_insert = 1,
+    output_format_parquet_compression_method = 'zstd',
+    input_format_parallel_parsing = 1,
+    max_insert_threads = 4,
+    max_execution_time = 600;
+
+-- [RACE_CONTROL_BRONZE_TO_SILVER]
+INSERT INTO FUNCTION s3(
+    {silver_url:String},
+    {ak:String},
+    {sk:String},
+    {st:String},
+    'Parquet'
+)
+SELECT
+    toUInt16({season:UInt16}) AS season,
+    toUInt8(transform(parts[2], {gp_names:Array(String)}, {gp_rounds:Array(UInt8)}, 0)) AS round_number,
+    parts[2] AS grand_prix,
+    transform(
+        parts[3],
+        ['Practice 1','Practice 2','Practice 3','Sprint Qualifying','Sprint Shootout','Sprint','Qualifying','Race','FP1','FP2','FP3','SQ','S','Q','R'],
+        ['FP1','FP2','FP3','SQ','SQ','S','Q','R','FP1','FP2','FP3','SQ','S','Q','R'],
+        ''
+    ) AS session_type,
+    toUnixTimestamp64Milli(parseDateTime64BestEffortOrZero(coalesce(time[i], ''), 3, 'UTC')) AS event_time_ms,
+    cityHash64(season, round_number, session_type, event_time_ms, i, coalesce(msg[i], '')) AS event_hash,
+    toJSONString(
+        CAST(
+            tuple(
+                coalesce(cat[i], 'Other'),
+                coalesce(flag[i], 'None'),
+                coalesce(scope[i], 'None'),
+                coalesce(status[i], 'None'),
+                coalesce(sector[i], 0),
+                coalesce(dNum[i], ''),
+                coalesce(lap[i], 0),
+                coalesce(msg[i], '')
+            ),
+            'Tuple(category String, flag String, scope String, status String, sector Int32, racing_number String, lap Int32, message String)'
+        )
+    ) AS payload_json
+FROM (
+    SELECT splitByChar('/', _file) AS parts, *
+    FROM s3(
+        concat({bronze_url:String}, ' :: **/rcm.json'),
+        {ak:String},
+        {sk:String},
+        {st:String},
+        'JSONEachRow',
+        'msg Array(Nullable(String)), time Array(Nullable(String)), cat Array(Nullable(String)), status Array(Nullable(String)), flag Array(Nullable(String)), scope Array(Nullable(String)), sector Array(Nullable(Int32)), dNum Array(Nullable(String)), lap Array(Nullable(Int32))'
+    )
+    WHERE length(splitByChar('/', _file)) = 4
+      AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
+)
+ARRAY JOIN arrayEnumerate(msg) AS i
+WHERE session_type != '' AND msg[i] IS NOT NULL
+SETTINGS
+    s3_truncate_on_insert = 1,
+    output_format_parquet_compression_method = 'zstd',
+    input_format_parallel_parsing = 1,
+    max_insert_threads = 4,
+    max_execution_time = 600;

@@ -1,0 +1,23 @@
+version: 2
+
+exposures:
+  - name: clickf1_portfolio_dashboard
+    label: "ClickF1 Telemetry Explorer"
+    type: dashboard
+    maturity: high
+    url: https://vikramtatke.com/analytics?workspace=clickf1
+    description: >
+      Interactive ClickPy-style Next.js telemetry explorer querying ClickHouse 26.11
+      directly via SummingMergeTree, AggregatingMergeTree, dbt Gold marts, and
+      planar pointInPolygon queries over 553M+ raw telemetry samples.
+    owner:
+      name: Vikramaditya Tatke
+      email: vikram@vikramtatke.com
+    depends_on:
+      - ref('driver_career_leaderboard')
+      - source('f1', 'telemetry_samples')
+      - source('f1', 'telemetry_driver_session_agg')
+      - source('f1', 'telemetry_lap_agg')
+      - source('f1', 'season_telemetry_counts')
+      - source('f1', 'laps')
+      - source('f1', 'race_control_events')

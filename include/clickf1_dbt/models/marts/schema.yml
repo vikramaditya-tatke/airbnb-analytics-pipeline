@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: driver_career_leaderboard
+    description: >
+      Gold serving table joining AggregatingMergeTree telemetry summaries with
+      deduplicated lap pace per driver and season.
+    columns:
+      - name: season
+        description: "Formula 1 championship season year."
+        data_tests: [not_null]
+      - name: driver_code
+        description: "Three-letter FIA driver abbreviation."
+        data_tests: [not_null]
+      - name: team_name
+        description: "Constructor name resolved from laps metadata."
+        data_tests: [not_null]
+      - name: total_samples
+        description: "Total telemetry samples recorded for the driver in the season."
+        data_tests: [not_null]
+      - name: peak_speed_kmh
+        description: "Maximum valid speed (<= 400 km/h) recorded in the season."
+        data_tests: [not_null]
+
+  - name: circuit_lap_records
+    description: >
+      Gold serving table of fastest accurate laps per circuit, season, and session.
+    columns:
+      - name: grand_prix
+        data_tests: [not_null]
+      - name: season
+        data_tests: [not_null]
+      - name: fastest_driver
+        data_tests: [not_null]
+      - name: fastest_lap_ms
+        data_tests: [not_null]

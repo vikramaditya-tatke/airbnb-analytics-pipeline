@@ -124,6 +124,84 @@ services:
     networks:
       - spark-network
 
+  openmetadata-postgres:
+    image: docker.io/openmetadata/postgresql:2.1.2
+    container_name: openmetadata-postgres
+    profiles: ["openmetadata"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      - om-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U postgres -tAc 'SELECT 1' -d openmetadata_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - spark-network
+
+  openmetadata-elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.0
+    container_name: openmetadata-elasticsearch
+    profiles: ["openmetadata"]
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      xpack.security.enabled: "false"
+    volumes:
+      - om-es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health | grep -qE 'green|yellow'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks:
+      - spark-network
+
+  openmetadata-migrate:
+    image: docker.io/openmetadata/server:2.1.2
+    container_name: openmetadata-migrate
+    profiles: ["openmetadata"]
+    command: ./bootstrap/openmetadata-ops.sh migrate
+    environment: &om-env
+      DB_DRIVER_CLASS: org.postgresql.Driver
+      DB_SCHEME: postgresql
+      DB_HOST: openmetadata-postgres
+      DB_PORT: 5432
+      DB_USER: openmetadata_user
+      DB_USER_PASSWORD: openmetadata_password
+      OM_DATABASE: openmetadata_db
+      ELASTICSEARCH_HOST: openmetadata-elasticsearch
+      ELASTICSEARCH_PORT: 9200
+      SEARCH_TYPE: elasticsearch
+      PIPELINE_SERVICE_CLIENT_ENABLED: "false"
+      OPENMETADATA_HEAP_OPTS: -Xms512m -Xmx1G
+    depends_on:
+      openmetadata-postgres:
+        condition: service_healthy
+      openmetadata-elasticsearch:
+        condition: service_healthy
+    networks:
+      - spark-network
+
+  openmetadata-server:
+    image: docker.io/openmetadata/server:2.1.2
+    container_name: openmetadata-server
+    profiles: ["openmetadata"]
+    ports:
+      - "8585:8585"
+    environment: *om-env
+    depends_on:
+      openmetadata-migrate:
+        condition: service_completed_successfully
+    networks:
+      - spark-network
+
+volumes:
+  om-pg-data:
+  om-es-data:
+
 networks:
   spark-network:
     driver: bridge

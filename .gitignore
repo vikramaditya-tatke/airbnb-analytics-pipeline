@@ -172,3 +172,12 @@ work/
 scripts/work/
 .pipeline-work/
 reports/ingestion/
+
+# dbt build artifacts & agent skills
+include/clickf1_dbt/target/
+include/clickf1_dbt/logs/
+.agents/
+skills-lock.json
+
+# Track ClickF1 SQL & dbt models (overrides global *.sql ignore)
+!include/**/*.sql

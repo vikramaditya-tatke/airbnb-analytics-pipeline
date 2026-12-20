@@ -1,0 +1,21 @@
+name: clickf1
+version: "1.0.0"
+profile: clickf1
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+query-comment:
+  comment: "dbt_node={{ node.unique_id }} invocation_id={{ invocation_id }}"
+  append: true
+
+models:
+  clickf1:
+    staging:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: f1
+      +engine: MergeTree()
