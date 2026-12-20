@@ -46,6 +46,7 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-auth.caddy:/etc/caddy/caddy-auth.caddy:ro
       - caddy-data:/data
       - caddy-config:/config
     networks:

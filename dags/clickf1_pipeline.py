@@ -101,7 +101,8 @@ _SYNC_BRONZE_DOC = """
     schedule="@monthly",
     start_date=datetime(2018, 3, 1, tzinfo=UTC),
     catchup=False,
-    max_active_runs=3,
+    max_active_runs=1,
+    max_active_tasks=2,
     default_args={
         "owner": "clickf1",
         "retries": 2,

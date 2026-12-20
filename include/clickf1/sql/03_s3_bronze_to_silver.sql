@@ -42,7 +42,7 @@ SETTINGS
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
-    max_execution_time = 600;
+    max_execution_time = 1800;
 
 -- [TELEMETRY_BRONZE_TO_SILVER]
 INSERT INTO FUNCTION s3(
@@ -95,7 +95,7 @@ SETTINGS
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
-    max_execution_time = 600;
+    max_execution_time = 1800;
 
 -- [LAPS_BRONZE_TO_SILVER]
 INSERT INTO FUNCTION s3(
@@ -154,7 +154,7 @@ SETTINGS
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
-    max_execution_time = 600;
+    max_execution_time = 1800;
 
 -- [RACE_CONTROL_BRONZE_TO_SILVER]
 INSERT INTO FUNCTION s3(
@@ -211,4 +211,4 @@ SETTINGS
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
-    max_execution_time = 600;
+    max_execution_time = 1800;

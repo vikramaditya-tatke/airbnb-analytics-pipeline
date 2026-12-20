@@ -61,7 +61,7 @@ SETTINGS
     input_format_parquet_enable_row_group_prefetch = 1,
     enable_reads_from_columns_cache = 1,
     max_insert_threads = 4,
-    max_execution_time = 600;
+    max_execution_time = 1800;
 
 -- [LAPS_SILVER_TO_GOLD]
 INSERT INTO f1.laps (

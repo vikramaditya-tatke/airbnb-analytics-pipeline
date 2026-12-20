@@ -11,17 +11,21 @@ https://{$CLICKHOUSE_DOMAIN} {
 		}
 	}
 
-	@authorized {
+	@vercel {
 		header X-ClickF1-Origin-Secret {$CLICKHOUSE_ORIGIN_SECRET}
 	}
 
-	handle @authorized {
+	handle @vercel {
 		reverse_proxy clickhouse:8123 {
 			flush_interval -1
 		}
 	}
 
 	handle {
-		respond "Forbidden" 403
+		import /etc/caddy/caddy-auth.caddy
+		reverse_proxy clickhouse:8123 {
+			header_up -Authorization
+			flush_interval -1
+		}
 	}
 }
