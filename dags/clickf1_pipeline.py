@@ -123,11 +123,13 @@ def clickf1_pipeline():
             )
         manifest = finalize_source_structure(raw_structure)
         s3_bucket = Variable.get("clickf1_s3_bucket")
+        s3_endpoint = Variable.get("clickf1_s3_endpoint", default="")
         bronze_key = sync_season_archive_to_s3(manifest["season"], s3_bucket)
         entity_params = build_silver_entity_parameters(
             s3_bucket=s3_bucket,
             bronze_key=bronze_key,
             manifest=manifest,
+            s3_endpoint=s3_endpoint,
         )
         return entity_params
 

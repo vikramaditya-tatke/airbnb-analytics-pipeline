@@ -35,7 +35,7 @@ for tbl in \
   run_sql "GRANT SELECT ON f1.${tbl} TO clickf1_readonly_role"
 done
 
-run_sql "CREATE USER IF NOT EXISTS clickf1_vercel IDENTIFIED WITH sha256_hash BY '${RO_HASH}' DEFAULT DATABASE f1 DEFAULT ROLE clickf1_readonly_role SETTINGS readonly = 1, max_execution_time = 15, max_memory_usage = 1500000000, max_result_rows = 100000"
-run_sql "ALTER USER clickf1_vercel IDENTIFIED WITH sha256_hash BY '${RO_HASH}' DEFAULT DATABASE f1 DEFAULT ROLE clickf1_readonly_role SETTINGS readonly = 1, max_execution_time = 15, max_memory_usage = 1500000000, max_result_rows = 100000"
+run_sql "CREATE USER IF NOT EXISTS clickf1_vercel IDENTIFIED WITH sha256_hash BY '${RO_HASH}' DEFAULT DATABASE f1 DEFAULT ROLE clickf1_readonly_role SETTINGS readonly = 2, max_execution_time = 15 CONST, max_memory_usage = 1500000000 CONST, max_result_rows = 100000 CONST"
+run_sql "ALTER USER clickf1_vercel IDENTIFIED WITH sha256_hash BY '${RO_HASH}' DEFAULT DATABASE f1 DEFAULT ROLE clickf1_readonly_role SETTINGS readonly = 2, max_execution_time = 15 CONST, max_memory_usage = 1500000000 CONST, max_result_rows = 100000 CONST"
 
 echo "Provisioned clickf1_readonly_role + clickf1_vercel (SELECT on f1 serving tables only, readonly=1)."

@@ -183,9 +183,9 @@ SELECT
                 coalesce(flag[i], 'None'),
                 coalesce(scope[i], 'None'),
                 coalesce(status[i], 'None'),
-                coalesce(sector[i], 0),
+                toInt32(coalesce(toFloat64OrNull(sector[i]), 0)),
                 coalesce(dNum[i], ''),
-                coalesce(lap[i], 0),
+                toInt32(coalesce(toFloat64OrNull(lap[i]), 0)),
                 coalesce(msg[i], '')
             ),
             'Tuple(category String, flag String, scope String, status String, sector Int32, racing_number String, lap Int32, message String)'
@@ -199,7 +199,7 @@ FROM (
         {sk:String},
         {st:String},
         'JSONEachRow',
-        'msg Array(Nullable(String)), time Array(Nullable(String)), cat Array(Nullable(String)), status Array(Nullable(String)), flag Array(Nullable(String)), scope Array(Nullable(String)), sector Array(Nullable(Int32)), dNum Array(Nullable(String)), lap Array(Nullable(Int32))'
+        'msg Array(Nullable(String)), time Array(Nullable(String)), cat Array(Nullable(String)), status Array(Nullable(String)), flag Array(Nullable(String)), scope Array(Nullable(String)), sector Array(Nullable(String)), dNum Array(Nullable(String)), lap Array(Nullable(String))'
     )
     WHERE length(splitByChar('/', _file)) = 4
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
