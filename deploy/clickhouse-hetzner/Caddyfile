@@ -1,0 +1,27 @@
+{
+	email {$CADDY_EMAIL}
+	auto_https disable_redirects
+}
+
+https://{$CLICKHOUSE_DOMAIN} {
+	tls {
+		protocols tls1.3
+		issuer acme {
+			disable_http_challenge
+		}
+	}
+
+	@authorized {
+		header X-ClickF1-Origin-Secret {$CLICKHOUSE_ORIGIN_SECRET}
+	}
+
+	handle @authorized {
+		reverse_proxy clickhouse:8123 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond "Forbidden" 403
+	}
+}

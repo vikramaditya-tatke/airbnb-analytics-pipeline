@@ -1,0 +1,62 @@
+services:
+  clickhouse:
+    image: docker.io/clickhouse/clickhouse-server:26.11
+    container_name: clickhouse
+    hostname: clickhouse
+    restart: unless-stopped
+    environment:
+      LANG: en_US.UTF-8
+      TZ: UTC
+      CLICKHOUSE_DB: f1
+      CLICKHOUSE_USER: clickhouse_admin
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      # Loopback only — never exposed publicly; admin access via SSH tunnel only
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - clickhouse-logs:/var/log/clickhouse-server
+      - ./clickhouse-limits.xml:/etc/clickhouse-server/config.d/clickhouse-limits.xml:ro
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    networks:
+      - clickhouse-internal
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  caddy:
+    image: docker.io/library/caddy:2.11-alpine
+    container_name: clickhouse-caddy
+    restart: unless-stopped
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      CLICKHOUSE_DOMAIN: ${CLICKHOUSE_DOMAIN}
+      CADDY_EMAIL: ${CADDY_EMAIL}
+      CLICKHOUSE_ORIGIN_SECRET: ${CLICKHOUSE_ORIGIN_SECRET}
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - clickhouse-internal
+
+volumes:
+  clickhouse-data:
+  clickhouse-logs:
+  caddy-data:
+  caddy-config:
+
+networks:
+  clickhouse-internal:
+    internal: false
