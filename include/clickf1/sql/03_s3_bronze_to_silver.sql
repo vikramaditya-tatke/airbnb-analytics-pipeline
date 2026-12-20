@@ -65,17 +65,17 @@ SELECT
     ) AS session_type,
     upper(parts[4]) AS driver_code,
     toUInt16(splitByChar('_', parts[5])[1]) AS lap_number,
-    toUInt32(if(isFinite(t_time) AND t_time > 0, round(t_time * 1000), 0)) AS sample_time_ms,
-    toFloat32(coalesce(t_distance, 0)) AS distance_m,
-    toUInt16(coalesce(t_speed, 0)) AS speed_kmh,
-    toUInt16(coalesce(t_rpm, 0)) AS rpm,
-    toInt8(coalesce(t_gear, 0)) AS gear,
-    toUInt8(coalesce(t_throttle, 0)) AS throttle_pct,
-    toUInt8(coalesce(t_brake, 0) > 0) AS brake,
-    toUInt8(coalesce(t_drs, 0)) AS drs,
-    toFloat32(coalesce(t_x, 0)) AS x,
-    toFloat32(coalesce(t_y, 0)) AS y,
-    toFloat32(coalesce(t_z, 0)) AS z
+    toUInt32(if(isFinite(toFloat64OrNull(t_time)) AND toFloat64OrZero(t_time) > 0, round(toFloat64OrZero(t_time) * 1000), 0)) AS sample_time_ms,
+    toFloat32(coalesce(toFloat32OrNull(t_distance), 0)) AS distance_m,
+    toUInt16(coalesce(toFloat64OrNull(t_speed), 0)) AS speed_kmh,
+    toUInt16(coalesce(toFloat64OrNull(t_rpm), 0)) AS rpm,
+    toInt8(coalesce(toFloat64OrNull(t_gear), 0)) AS gear,
+    toUInt8(coalesce(toFloat64OrNull(t_throttle), 0)) AS throttle_pct,
+    toUInt8(coalesce(toFloat64OrNull(t_brake), 0) > 0) AS brake,
+    toUInt8(coalesce(toFloat64OrNull(t_drs), 0)) AS drs,
+    toFloat32(coalesce(toFloat32OrNull(t_x), 0)) AS x,
+    toFloat32(coalesce(toFloat32OrNull(t_y), 0)) AS y,
+    toFloat32(coalesce(toFloat32OrNull(t_z), 0)) AS z
 FROM (
     SELECT splitByChar('/', _file) AS parts, tel
     FROM s3(
@@ -84,7 +84,7 @@ FROM (
         {sk:String},
         {st:String},
         'JSONEachRow',
-        '_file String, tel Tuple(time Array(Nullable(Float64)), distance Array(Nullable(Float32)), speed Array(Nullable(Float64)), rpm Array(Nullable(Float64)), gear Array(Nullable(Int16)), throttle Array(Nullable(Float64)), brake Array(Nullable(Float64)), drs Array(Nullable(Int16)), x Array(Nullable(Float32)), y Array(Nullable(Float32)), z Array(Nullable(Float32)))'
+        '_file String, tel Tuple(time Array(Nullable(String)), distance Array(Nullable(String)), speed Array(Nullable(String)), rpm Array(Nullable(String)), gear Array(Nullable(String)), throttle Array(Nullable(String)), brake Array(Nullable(String)), drs Array(Nullable(String)), x Array(Nullable(String)), y Array(Nullable(String)), z Array(Nullable(String)))'
     )
     WHERE length(splitByChar('/', _file)) = 5
       AND has({gp_names:Array(String)}, splitByChar('/', _file)[2])
@@ -101,7 +101,7 @@ ARRAY JOIN
     tel.x AS t_x,
     tel.y AS t_y,
     tel.z AS t_z
-WHERE session_type != '' AND t_time IS NOT NULL
+WHERE session_type != '' AND toFloat64OrNull(t_time) IS NOT NULL
 SETTINGS
     s3_truncate_on_insert = 1,
     s3_strict_upload_part_size = 16777216,
