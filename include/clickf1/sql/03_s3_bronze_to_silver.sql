@@ -39,6 +39,7 @@ ARRAY JOIN drivers AS drv
 WHERE session_type != ''
 SETTINGS
     s3_truncate_on_insert = 1,
+    s3_strict_upload_part_size = 16777216,
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
@@ -103,6 +104,7 @@ ARRAY JOIN
 WHERE session_type != '' AND t_time IS NOT NULL
 SETTINGS
     s3_truncate_on_insert = 1,
+    s3_strict_upload_part_size = 16777216,
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 0,
     max_block_size = 128,
@@ -163,6 +165,7 @@ ARRAY JOIN arrayEnumerate(lap) AS i
 WHERE session_type != '' AND coalesce(toInt32OrNull(lap[i]), 0) > 0
 SETTINGS
     s3_truncate_on_insert = 1,
+    s3_strict_upload_part_size = 16777216,
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
@@ -220,6 +223,7 @@ ARRAY JOIN arrayEnumerate(msg) AS i
 WHERE session_type != '' AND msg[i] IS NOT NULL
 SETTINGS
     s3_truncate_on_insert = 1,
+    s3_strict_upload_part_size = 16777216,
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
     max_insert_threads = 4,
