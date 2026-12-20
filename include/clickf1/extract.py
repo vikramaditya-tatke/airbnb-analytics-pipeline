@@ -58,9 +58,10 @@ def sync_season_archive_to_s3(season: int, bucket: str) -> str:
     )
     with (
         urllib.request.urlopen(request, timeout=ARCHIVE_TIMEOUT_SECONDS) as response,
-        destination.open("wb") as sink,
+        destination.open("wb", block_size=_CHUNK_BYTES) as raw_sink,
+        io.BufferedWriter(raw_sink, buffer_size=_CHUNK_BYTES) as fixed_sink,
     ):
-        shutil.copyfileobj(response, sink, length=_CHUNK_BYTES)
+        shutil.copyfileobj(response, fixed_sink, length=_CHUNK_BYTES)
 
     _log.info("bronze.archive_synced", season=season, s3_key=bronze_key)
     return bronze_key
