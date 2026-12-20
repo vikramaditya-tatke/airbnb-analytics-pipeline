@@ -94,7 +94,8 @@ SETTINGS
     s3_truncate_on_insert = 1,
     output_format_parquet_compression_method = 'zstd',
     input_format_parallel_parsing = 1,
-    max_insert_threads = 4,
+    max_block_size = 64,
+    max_insert_threads = 2,
     max_execution_time = 1800;
 
 -- [LAPS_BRONZE_TO_SILVER]
