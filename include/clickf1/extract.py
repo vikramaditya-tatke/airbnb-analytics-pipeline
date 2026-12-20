@@ -1,17 +1,15 @@
-"""Bronze archive sync and single-pass monthly JSONL extraction."""
+"""Bronze archive sync and single-pass monthly JSONL extraction (0 local disk)."""
 
 from compression import zstd
 from contextlib import ExitStack
-from pathlib import Path
 import shutil
 import tarfile
-import tempfile
 import time
+from typing import BinaryIO
 import urllib.request
 
 import orjson
 import structlog
-from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from airflow.sdk import ObjectStoragePath
 
 from .constants import (
@@ -31,6 +29,36 @@ _EXACT_ENTITY_FILES: dict[str, str] = {
     "rcm.json": "race_control",
 }
 _log = structlog.get_logger(component="clickf1.extract")
+
+
+class _FixedChunkStream:
+    """Buffer writes into exact fixed-size chunks for Cloudflare R2 multipart uploads."""
+
+    def __init__(self, sink: BinaryIO, chunk_size: int = _CHUNK_BYTES) -> None:
+        self._sink = sink
+        self._chunk_size = chunk_size
+        self._buffer = bytearray()
+
+    def __enter__(self) -> "_FixedChunkStream":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def write(self, data: bytes | bytearray | memoryview) -> int:
+        self._buffer.extend(data)
+        while len(self._buffer) >= self._chunk_size:
+            self._sink.write(bytes(self._buffer[: self._chunk_size]))
+            del self._buffer[: self._chunk_size]
+        return len(data)
+
+    def flush(self) -> None:
+        """Ignore intermediate flushes so non-trailing R2 parts stay equal length."""
+
+    def close(self) -> None:
+        if self._buffer:
+            self._sink.write(bytes(self._buffer))
+            self._buffer.clear()
 
 
 def _match_entity(member: tarfile.TarInfo, gp_set: set[str]) -> str | None:
@@ -60,16 +88,10 @@ def sync_season_archive_to_s3(season: int, bucket: str) -> str:
     )
     with (
         urllib.request.urlopen(request, timeout=ARCHIVE_TIMEOUT_SECONDS) as response,
-        tempfile.NamedTemporaryFile(suffix=".tar.gz") as tmp_file,
+        destination.open("wb", block_size=_CHUNK_BYTES) as raw_sink,
+        _FixedChunkStream(raw_sink) as fixed_sink,
     ):
-        shutil.copyfileobj(response, tmp_file, length=_CHUNK_BYTES)
-        tmp_file.flush()
-        S3Hook(aws_conn_id=AWS_CONN_ID).load_file(
-            filename=tmp_file.name,
-            key=bronze_key,
-            bucket_name=bucket,
-            replace=True,
-        )
+        shutil.copyfileobj(response, fixed_sink, length=_CHUNK_BYTES)
 
     _log.info("bronze.archive_synced", season=season, s3_key=bronze_key)
     return bronze_key
@@ -101,47 +123,39 @@ def extract_month_json_to_s3(
         grand_prix=gp_names,
     )
 
-    with tempfile.TemporaryDirectory(prefix="clickf1_json_") as tmp_dir:
-        local_paths = {entity: Path(tmp_dir) / f"{entity}.jsonl.zst" for entity in _ENTITIES}
+    with ExitStack() as stack:
+        writers: dict[str, zstd.ZstdFile] = {}
+        for entity, s3_key in json_keys.items():
+            destination = ObjectStoragePath(f"s3://{bucket}/{s3_key}", conn_id=AWS_CONN_ID)
+            raw_stream = stack.enter_context(destination.open("wb", block_size=_CHUNK_BYTES))
+            fixed_stream = stack.enter_context(_FixedChunkStream(raw_stream))
+            zstd_writer = stack.enter_context(zstd.ZstdFile(fixed_stream, "wb"))
+            writers[entity] = zstd_writer
 
-        with ExitStack() as stack:
-            writers = {
-                entity: stack.enter_context(zstd.ZstdFile(path, "wb"))
-                for entity, path in local_paths.items()
-            }
-            archive_path = ObjectStoragePath(f"s3://{bucket}/{bronze_key}", conn_id=AWS_CONN_ID)
-            archive_stream = stack.enter_context(archive_path.open("rb"))
-            archive = stack.enter_context(tarfile.open(fileobj=archive_stream, mode="r|gz"))
+        archive_path = ObjectStoragePath(f"s3://{bucket}/{bronze_key}", conn_id=AWS_CONN_ID)
+        archive_stream = stack.enter_context(archive_path.open("rb"))
+        archive = stack.enter_context(tarfile.open(fileobj=archive_stream, mode="r|gz"))
 
-            for member in archive:
-                scanned_members += 1
-                entity = _match_entity(member, gp_set)
-                if entity is None:
-                    continue
-                raw_body = archive.extractfile(member).read().strip()  # type: ignore[union-attr]
-                prefix = b'{"_file":' + orjson.dumps(member.name) + b","
-                writers[entity].write(prefix + raw_body[1:] + b"\n")
-                counts[entity] += 1
-                total_written = sum(counts.values())
-                if total_written % _PROGRESS_INTERVAL == 0:
-                    _log.info(
-                        "bronze.json_extract_progress",
-                        season=season,
-                        month=month,
-                        scanned_members=scanned_members,
-                        written_files=total_written,
-                        counts=counts,
-                        elapsed_s=round(time.monotonic() - started_at, 1),
-                    )
-
-        s3_hook = S3Hook(aws_conn_id=AWS_CONN_ID)
-        for entity, path in local_paths.items():
-            s3_hook.load_file(
-                filename=str(path),
-                key=json_keys[entity],
-                bucket_name=bucket,
-                replace=True,
-            )
+        for member in archive:
+            scanned_members += 1
+            entity = _match_entity(member, gp_set)
+            if entity is None:
+                continue
+            raw_body = archive.extractfile(member).read().strip()  # type: ignore[union-attr]
+            prefix = b'{"_file":' + orjson.dumps(member.name) + b","
+            writers[entity].write(prefix + raw_body[1:] + b"\n")
+            counts[entity] += 1
+            total_written = sum(counts.values())
+            if total_written % _PROGRESS_INTERVAL == 0:
+                _log.info(
+                    "bronze.json_extract_progress",
+                    season=season,
+                    month=month,
+                    scanned_members=scanned_members,
+                    written_files=total_written,
+                    counts=counts,
+                    elapsed_s=round(time.monotonic() - started_at, 1),
+                )
 
     _log.info(
         "bronze.json_extracted",
