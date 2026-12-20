@@ -2,12 +2,12 @@
 
 from compression import zstd
 from contextlib import ExitStack
-import json
 import shutil
 import tarfile
 import time
 import urllib.request
 
+import orjson
 import structlog
 from airflow.sdk import ObjectStoragePath
 
@@ -109,7 +109,7 @@ def extract_month_json_to_s3(
             if entity is None:
                 continue
             raw_body = archive.extractfile(member).read().strip()  # type: ignore[union-attr]
-            prefix = f'{{"_file":{json.dumps(member.name)},'.encode()
+            prefix = b'{"_file":' + orjson.dumps(member.name) + b","
             writers[entity].write(prefix + raw_body[1:] + b"\n")
             counts[entity] += 1
             total_written = sum(counts.values())
