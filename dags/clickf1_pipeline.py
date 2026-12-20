@@ -28,6 +28,7 @@ from include.clickf1.constants import (
 )
 from include.clickf1.dbt_metrics import log_dbt_clickhouse_metrics
 from include.clickf1.extract import extract_month_json_to_s3, sync_season_archive_to_s3
+from include.clickf1.lineage import record_s3_task_lineage
 from include.clickf1.source_structure import (
     TracingInsightsDiscovery,
     finalize_source_structure,
@@ -114,7 +115,8 @@ _SYNC_BRONZE_DOC = """
 def clickf1_pipeline():
     @task(doc_md=_SYNC_BRONZE_DOC)
     def sync_f1_archive() -> dict[str, Any]:
-        logical_date: datetime = get_current_context()["logical_date"]
+        ctx = get_current_context()
+        logical_date: datetime = ctx["logical_date"]
         with TracingInsightsDiscovery(logical_date.year, logical_date.month) as discovery:
             raw_structure = discovery.identify()
         if not raw_structure["paths"]:
@@ -124,10 +126,12 @@ def clickf1_pipeline():
         manifest = finalize_source_structure(raw_structure)
         s3_bucket = Variable.get("clickf1_s3_bucket")
         bronze_key = sync_season_archive_to_s3(manifest["season"], s3_bucket)
+        record_s3_task_lineage(ctx, bucket=s3_bucket, output_keys=[bronze_key])
         return {"bronze_key": bronze_key, "manifest": manifest}
 
     @task(multiple_outputs=True)
     def extract_f1_json(archive_info: dict[str, Any]) -> dict[str, dict[str, Any]]:
+        ctx = get_current_context()
         manifest: dict[str, Any] = archive_info["manifest"]
         s3_bucket = Variable.get("clickf1_s3_bucket")
         s3_endpoint = Variable.get("clickf1_s3_endpoint")
@@ -137,6 +141,12 @@ def clickf1_pipeline():
             season=manifest["season"],
             month=manifest["month"],
             gp_names=list(manifest["round_lookup"].keys()),
+        )
+        record_s3_task_lineage(
+            ctx,
+            bucket=s3_bucket,
+            input_keys=[archive_info["bronze_key"]],
+            output_keys=list(json_keys.values()),
         )
         entity_params = build_silver_entity_parameters(
             s3_bucket=s3_bucket,

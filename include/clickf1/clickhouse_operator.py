@@ -67,6 +67,7 @@ class ClickHouseOperator(SQLExecuteQueryOperator):
         super().__init__(**kwargs)
         self.deferrable = deferrable
         self.aws_conn_id = aws_conn_id
+        self._last_summary: dict[str, Any] | None = None
 
     def execute(self, context: Any) -> Any:
         parameters = dict(self.parameters) if self.parameters else {}
@@ -92,9 +93,33 @@ class ClickHouseOperator(SQLExecuteQueryOperator):
 
     def execute_complete(self, context: Any, event: list[Mapping[str, str]]) -> dict[str, Any]:
         summary = _summarize(event, self.task_id)
+        self._last_summary = summary
         log_fields = {key: value for key, value in summary.items() if key != "statements"}
         _log.info("clickhouse.execution.summary", **log_fields)
         return summary
+
+    def get_openlineage_facets_on_start(self) -> Any:
+        from include.clickf1.lineage import build_clickhouse_operator_lineage
+
+        statements = [self.sql] if isinstance(self.sql, str) else list(self.sql)
+        return build_clickhouse_operator_lineage(
+            statements=statements,
+            parameters=self.parameters,
+            conn_id=self.conn_id,
+            database=self.database,
+        )
+
+    def get_openlineage_facets_on_complete(self, task_instance: Any) -> Any:
+        from include.clickf1.lineage import build_clickhouse_operator_lineage
+
+        statements = [self.sql] if isinstance(self.sql, str) else list(self.sql)
+        return build_clickhouse_operator_lineage(
+            statements=statements,
+            parameters=self.parameters,
+            conn_id=self.conn_id,
+            database=self.database,
+            execution_summary=self._last_summary,
+        )
 
 
 def _summarize(summaries: list[Mapping[str, str]], task_id: str) -> dict[str, Any]:
