@@ -13,8 +13,6 @@ SELECT
     JSONExtractString(race, 'Circuit', 'Location', 'country') AS country,
     JSONExtractString(race, 'Circuit', 'circuitName') AS circuit_name,
     toDateOrDefault(JSONExtractString(race, 'date'), toDate('1950-01-01')) AS event_date
-FROM (
-    SELECT arrayJoin(JSONExtractArrayRaw(json, 'MRData', 'RaceTable', 'Races')) AS race
-    FROM url({stats_url:String}, 'JSONAsString')
-)
+FROM url({stats_url:String}, 'JSONAsString')
+ARRAY JOIN JSONExtractArrayRaw(json, 'MRData', 'RaceTable', 'Races') AS race
 WHERE season > 0 AND round_number > 0;
