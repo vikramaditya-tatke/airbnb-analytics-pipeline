@@ -66,6 +66,7 @@ _DBT_EXECUTION_CONFIG = ExecutionConfig(
 _DBT_RENDER_CONFIG = RenderConfig(
     emit_datasets=True,
     test_behavior=TestBehavior.BUILD,
+    exclude=["tag:clickhouse_mv"],
 )
 
 _SYNC_BRONZE_DOC = """

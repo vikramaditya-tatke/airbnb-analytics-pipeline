@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: telemetry_lap_agg
+    description: "Incremental AggregatingMergeTree MV target fed synchronously on INSERT into f1.telemetry_samples."
+    columns:
+      - name: season
+        data_tests: [not_null]
+      - name: driver_code
+        data_tests: [not_null]
+      - name: lap_number
+        data_tests: [not_null]
+
+  - name: telemetry_driver_session_agg
+    description: "Incremental AggregatingMergeTree MV target fed synchronously on INSERT into f1.telemetry_samples."
+    columns:
+      - name: season
+        data_tests: [not_null]
+      - name: driver_code
+        data_tests: [not_null]
+
+  - name: season_telemetry_counts
+    description: "Incremental SummingMergeTree MV target fed synchronously on INSERT into f1.telemetry_samples."
+    columns:
+      - name: season
+        data_tests: [not_null]
+      - name: driver_code
+        data_tests: [not_null]

@@ -15,9 +15,9 @@ exposures:
       email: vikram@vikramtatke.com
     depends_on:
       - ref('driver_career_leaderboard')
+      - ref('telemetry_driver_session_agg')
+      - ref('telemetry_lap_agg')
+      - ref('season_telemetry_counts')
       - source('f1', 'telemetry_samples')
-      - source('f1', 'telemetry_driver_session_agg')
-      - source('f1', 'telemetry_lap_agg')
-      - source('f1', 'season_telemetry_counts')
       - source('f1', 'laps')
       - source('f1', 'race_control_events')

@@ -15,6 +15,10 @@ models:
   clickf1:
     staging:
       +materialized: ephemeral
+    materialized_views:
+      +materialized: materialized_view
+      +schema: f1
+      +tags: ["clickhouse_mv"]
     marts:
       +materialized: table
       +schema: f1

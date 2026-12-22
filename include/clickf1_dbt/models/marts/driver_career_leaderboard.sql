@@ -21,7 +21,7 @@ WITH
             countMerge(sample_count) AS session_samples,
             maxMerge(max_speed_kmh) AS session_peak_speed,
             avgMerge(avg_speed_kmh) AS session_avg_speed
-        FROM {{ source('f1', 'telemetry_driver_session_agg') }}
+        FROM {{ ref('telemetry_driver_session_agg') }}
         GROUP BY season, round_number, session_type, driver_code
     ),
     telemetry_stats AS (

@@ -1,4 +1,7 @@
 -- ClickF1 Incremental Materialized Views (ClickHouse 26.11)
+-- Canonical dbt-clickhouse models live in include/clickf1_dbt/models/materialized_views/
+-- (tagged `clickhouse_mv`, excluded from the monthly Airflow Cosmos run).
+-- This file is kept as standalone bootstrap DDL for fresh bare-metal init.
 -- Insert triggers with explicit target tables (zero .inner_id.* hidden tables).
 -- Partitioned by (season, month) to match f1.telemetry_samples for instant DROP PARTITION idempotency.
 -- Post-load Gold marts (driver_career_leaderboard, circuit_lap_records) are owned by dbt.
